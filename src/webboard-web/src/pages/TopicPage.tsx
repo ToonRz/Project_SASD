@@ -2,12 +2,11 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { apiRequest } from '../api/client'
 import type { CommentDto, CreateCommentRequest, TopicDetailDto } from '../api/types'
-import { useAuth } from '../auth/AuthContext'
+import { useUsername } from '../identity/UsernameContext'
 import { Field, FormError, errorMessage, fieldErrorsOf, formatDateTime } from '../components'
 
 export default function TopicPage() {
   const { id } = useParams()
-  const { isAuthenticated } = useAuth()
   const [topic, setTopic] = useState<TopicDetailDto | null>(null)
   const [error, setError] = useState('')
 
@@ -57,29 +56,26 @@ export default function TopicPage() {
         ))}
       </section>
 
-      {isAuthenticated ? (
-        <NewCommentForm topicId={topic.id} onPosted={load} />
-      ) : (
-        <p className="gate">เข้าสู่ระบบเพื่อแสดงความเห็น</p>
-      )}
+      <NewCommentForm topicId={topic.id} onPosted={load} />
     </div>
   )
 }
 
 function NewCommentForm({ topicId, onPosted }: { topicId: number; onPosted: () => void }) {
-  const { request } = useAuth()
+  const { username } = useUsername()
   const [body, setBody] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    if (!username) return
     setBusy(true)
     setError(null)
     try {
-      await request<CommentDto>(`/api/topics/${topicId}/comments`, {
+      await apiRequest<CommentDto>(`/api/topics/${topicId}/comments`, {
         method: 'POST',
-        body: { body } satisfies CreateCommentRequest,
+        body: { authorName: username, body } satisfies CreateCommentRequest,
       })
       setBody('')
       onPosted()
@@ -93,10 +89,12 @@ function NewCommentForm({ topicId, onPosted }: { topicId: number; onPosted: () =
   const fieldErrors = fieldErrorsOf(error)
   return (
     <form className="card" onSubmit={submit}>
+      {!username && <p className="gate">ตั้งชื่อผู้ใช้ด้านบนก่อนแสดงความเห็น</p>}
       <Field label="ความเห็น" name="body" errorKey="Body" errors={fieldErrors} multiline value={body} onChange={setBody} />
+      {fieldErrors.AuthorName?.map((m) => <FormError key={m}>{m}</FormError>)}
       {error !== null && Object.keys(fieldErrors).length === 0 && <FormError>{errorMessage(error)}</FormError>}
       <div className="row">
-        <button className="btn btn-honey" type="submit" disabled={busy}>
+        <button className="btn btn-honey" type="submit" disabled={busy || !username}>
           ส่งความเห็น
         </button>
       </div>

@@ -5,8 +5,7 @@ public class Comment
     public int Id { get; set; }
     public int TopicId { get; set; }
     public Topic Topic { get; set; } = null!;
-    public int UserId { get; set; }
-    public User Author { get; set; } = null!;
+    public required string AuthorName { get; set; }
 
     /// <summary>Reserved for Reply (D13); always null in the MVP.</summary>
     public int? ParentCommentId { get; set; }

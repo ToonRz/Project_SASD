@@ -1,4 +1,5 @@
-// DTOs from task-plans/spec/spec-webboard-mvp.md §3 and spec-auth-login-2fa.md §3 (JSON is camelCase).
+// DTOs from task-plans/spec/spec-webboard-mvp.md §3 (JSON is camelCase).
+// `authorName` on create requests is the name the viewer typed; there are no accounts.
 
 export interface TopicSummaryDto {
   id: number
@@ -27,48 +28,13 @@ export interface TopicDetailDto {
 }
 
 export interface CreateTopicRequest {
+  authorName: string
   title: string
   body: string
 }
 
 export interface CreateCommentRequest {
+  authorName: string
   body: string
-}
-
-export interface RegisterRequest {
-  username: string
-  displayName: string
-  password: string
-}
-
-export interface UserDto {
-  id: number
-  username: string
-  displayName: string
-  twoFactorEnabled: boolean
-}
-
-export interface LoginRequest {
-  username: string
-  password: string
-}
-
-export interface LoginResponse {
-  mfaToken: string
-  twoFactorSetupRequired: boolean
-}
-
-export interface TwoFactorSetupResponse {
-  sharedKey: string
-  otpAuthUri: string
-}
-
-export interface VerifyTwoFactorRequest {
-  code: string
-}
-
-export interface AuthResponse {
-  accessToken: string
-  expiresIn: number
-  user: UserDto
+  parentCommentId?: number | null
 }

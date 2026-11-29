@@ -7,4 +7,4 @@
 | [ToonRz](https://github.com/ToonRz) | Admin | — |
 | [Thnpat](https://github.com/Thnpat) | Write | — |
 
-เพิ่มชื่อตัวเองในตารางนี้ใน PR แรก และเติมบทบาท (เช่น Presentation, Domain/API, Data Access, Auth, เอกสาร) ให้ตรงกับคอลัมน์ `Owner` ใน `task-plans/to-do/`
+เพิ่มชื่อตัวเองในตารางนี้ใน PR แรก และเติมบทบาท (เช่น Presentation, Domain/API, Data Access, เอกสาร) ให้ตรงกับคอลัมน์ `Owner` ใน `task-plans/to-do/`

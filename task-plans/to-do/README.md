@@ -56,7 +56,7 @@ Spec อ้าง `FR-...` เสมอ ถ้าการตัดสินใ�
 กฎการตั้งชื่อ:
 
 - โฟลเดอร์: kebab-case ลงท้าย `-to-do`
-- ไฟล์ task: `TASK-<PFX>-NN-<slug>.md` — `<PFX>` เป็นตัวพิมพ์ใหญ่สั้นๆ ไม่ซ้ำกับงานอื่น (MVP, AUTH, …) `NN` เป็นเลขสองหลัก slug เป็น kebab-case ตรงกับสิ่งที่ส่งมอบ
+- ไฟล์ task: `TASK-<PFX>-NN-<slug>.md` — `<PFX>` เป็นตัวพิมพ์ใหญ่สั้นๆ ไม่ซ้ำกับงานอื่น (MVP, UI, …) `NN` เป็นเลขสองหลัก slug เป็น kebab-case ตรงกับสิ่งที่ส่งมอบ
 - **ห้ามเปลี่ยนชื่อไฟล์ task หลังเริ่มงานแล้ว** — ID ถูกอ้างใน board, commit และ PR
 
 ### `tasks.md` — execution board
@@ -105,6 +105,5 @@ Breakdown folder ย้ายได้เมื่อ **ทุก** task เป�
 - **Spec location**: `task-plans/spec/`
 - **Migration**: สร้างด้วย `dotnet ef migrations add <Name> --project src/Webboard.DataAccess --startup-project src/Webboard.Api` แล้วรัน `dotnet ef database update` ให้ผ่านก่อน commit — ห้ามแก้ migration ที่ merge แล้ว
 - **Reject gates** (สำคัญกว่า checklist ที่ติ๊กครบ):
-  - มี secret (connection string ที่มี password, JWT signing key) ใน commit → reject
-  - รหัสผ่านเก็บแบบอื่นนอกจาก PBKDF2-HMAC-SHA256 → reject
+  - มี secret (connection string ที่มี password) ใน commit → reject
   - Presentation ต่อฐานข้อมูลตรง หรือ Controller ใช้ `DbContext` ตรง → reject

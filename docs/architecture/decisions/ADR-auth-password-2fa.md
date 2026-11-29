@@ -1,6 +1,6 @@
 # ADR: Authentication — PBKDF2-HMAC-SHA256 Passwords, Mandatory TOTP 2FA, JWT Bearer
 
-**Status:** Accepted
+**Status:** Superseded by [`ADR-username-identity.md`](ADR-username-identity.md) (2026-11-28) — ทีมตัดระบบสมาชิก รหัสผ่าน 2FA และ token ออกทั้งหมด เนื้อหาด้านล่างเก็บไว้เป็นประวัติเท่านั้น
 **Date:** 2026-10-30
 **Spec:** [`SPECREQUIREMENT.md`](../../SPECREQUIREMENT.md) §4.6 (FR-AUTH)
 

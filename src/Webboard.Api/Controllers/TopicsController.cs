@@ -1,7 +1,5 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Webboard.Api.Dtos;
-using Webboard.Api.Security;
 using Webboard.Api.Services;
 
 namespace Webboard.Api.Controllers;
@@ -21,12 +19,9 @@ public class TopicsController(TopicService topics) : ControllerBase
     }
 
     [HttpPost]
-    [Authorize]
     public async Task<ActionResult<TopicSummaryDto>> Create(CreateTopicRequest request)
     {
-        var topic = await topics.CreateAsync(User.GetUserId(), request);
-        return topic is null
-            ? Unauthorized()
-            : Created($"/api/topics/{topic.Id}", topic);
+        var topic = await topics.CreateAsync(request);
+        return Created($"/api/topics/{topic.Id}", topic);
     }
 }

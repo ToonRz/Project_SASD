@@ -11,7 +11,7 @@ public class TopicService(WebboardDbContext db, TimeProvider time)
         await db.Topics
             .AsNoTracking()
             .OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id)
-            .Select(t => new TopicSummaryDto(t.Id, t.Title, t.Author.DisplayName, t.CreatedAt, t.Comments.Count))
+            .Select(t => new TopicSummaryDto(t.Id, t.Title, t.AuthorName, t.CreatedAt, t.Comments.Count))
             .ToListAsync();
 
     public Task<TopicDetailDto?> GetAsync(int id) =>
@@ -22,29 +22,19 @@ public class TopicService(WebboardDbContext db, TimeProvider time)
                 t.Id,
                 t.Title,
                 t.Body,
-                t.Author.DisplayName,
+                t.AuthorName,
                 t.CreatedAt,
                 t.Comments
                     .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id)
-                    .Select(c => new CommentDto(c.Id, c.TopicId, c.ParentCommentId, c.Author.DisplayName, c.Body, c.CreatedAt))
+                    .Select(c => new CommentDto(c.Id, c.TopicId, c.ParentCommentId, c.AuthorName, c.Body, c.CreatedAt))
                     .ToList()))
             .SingleOrDefaultAsync();
 
-    /// <summary>Returns null when <paramref name="userId"/> no longer exists.</summary>
-    public async Task<TopicSummaryDto?> CreateAsync(int userId, CreateTopicRequest request)
+    public async Task<TopicSummaryDto> CreateAsync(CreateTopicRequest request)
     {
-        var authorName = await db.Users
-            .Where(u => u.Id == userId)
-            .Select(u => u.DisplayName)
-            .SingleOrDefaultAsync();
-        if (authorName is null)
-        {
-            return null;
-        }
-
         var topic = new Topic
         {
-            UserId = userId,
+            AuthorName = request.AuthorName.Trim(),
             Title = request.Title.Trim(),
             Body = request.Body.Trim(),
             CreatedAt = time.GetUtcNow().UtcDateTime,
@@ -52,6 +42,6 @@ public class TopicService(WebboardDbContext db, TimeProvider time)
         db.Topics.Add(topic);
         await db.SaveChangesAsync();
 
-        return new TopicSummaryDto(topic.Id, topic.Title, authorName, topic.CreatedAt, 0);
+        return new TopicSummaryDto(topic.Id, topic.Title, topic.AuthorName, topic.CreatedAt, 0);
     }
 }

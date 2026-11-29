@@ -1,6 +1,6 @@
 # ADR: Presentation Layer — React + Vite + TypeScript
 
-**Status:** Accepted (narawichswu, 2026-10-31)
+**Status:** Accepted (narawichswu, 2026-10-31); Decision 3 และ 4 superseded by [ADR-username-identity](ADR-username-identity.md) (2026-11-28)
 **Date:** 2026-10-31
 **Spec:** [`spec-webboard-mvp.md`](../../../task-plans/spec/spec-webboard-mvp.md) §5 Q1; [`SPECREQUIREMENT.md`](../../SPECREQUIREMENT.md) NFR-001…003
 
@@ -11,15 +11,15 @@ ADR นี้บันทึกว่า Presentation Layer ใช้เทค�
 
 ## 1. Context
 
-Domain และ Data Access เสร็จแล้ว (MVP-01…05, AUTH-01…03) หน้าเว็บต้องทำได้ครบตาม Acceptance ของทั้งสอง spec:
-ดูรายการ/กระทู้, สมัคร, login สองขั้นพร้อมแสดง QR ของ 2FA, ตั้งกระทู้, เขียนความเห็น
+Domain และ Data Access เสร็จแล้ว (MVP-01…05) หน้าเว็บต้องทำได้ครบตาม Acceptance ของ spec:
+ดูรายการ/กระทู้, ตั้งกระทู้, เขียนความเห็น (ตอนตัดสินใจครั้งแรกมีหน้าสมัครสมาชิกด้วย — ตัดออกเมื่อ 2026-11-28)
 โดยแบบหน้าจอมีอยู่แล้วใน [`docs/mockups/webboard-layers.html`](../../mockups/webboard-layers.html)
 
 เกณฑ์ที่ใช้เทียบ (จาก TASK-presentation-tech-decision-01):
 
 1. คนในทีมเขียนเป็นหรือไม่
-2. เรียก REST + `Authorization: Bearer` ได้ง่าย
-3. มี library สร้าง QR ในเครื่อง (ห้ามส่ง `otpAuthUri` ไปบริการภายนอก เพราะมี shared key อยู่ใน URI)
+2. เรียก REST + JSON ได้ง่าย
+3. มี library สร้าง QR ในเครื่อง (เกณฑ์นี้ไม่ใช้แล้วหลังตัดระบบสมาชิก — ดู Decision 4)
 4. รันคู่กับ `dotnet run` ได้ง่าย
 5. เข้ากับรูปแบบ task ที่เขียน test ก่อน และแสดงข้อความผู้ใช้แบบ escape โดยค่าเริ่มต้น (NFR-003)
 
@@ -63,25 +63,18 @@ origin กว้างเกินไป (เกณฑ์ 4) และยืน�
 - Deploy จริง (นอกขอบเขต MVP) ต้องเสิร์ฟไฟล์จาก `npm run build` ผ่าน reverse proxy ที่ส่ง `/api` ไป API บน HTTPS (NFR-007)
   หรือเปิด CORS เฉพาะ origin นั้นใน ADR ใหม่
 
-## 5. Decision 3 — Token อยู่ในหน่วยความจำเท่านั้น
+## 5. Decision 3 — ~~Token อยู่ในหน่วยความจำเท่านั้น~~ (Superseded 2026-11-28)
 
-Access token, MFA token และข้อมูลผู้ใช้อยู่ใน React state (context) — ไม่ใช้ `localStorage`, `sessionStorage`, cookie หรือ URL
-ค่าตั้งค่า UI ที่ไม่ลับ (ปัจจุบันมีอย่างเดียวคือธีม light/dark ใน key `webboard-theme`) เก็บใน `localStorage` ได้ โดยอ่าน/เขียนใน `try/catch` และหน้าเว็บต้องทำงานได้เมื่อ storage ใช้ไม่ได้
-ฟอนต์เสิร์ฟจากแพ็กเกจ `@fontsource/*` ของแอปเอง ไม่โหลดจาก CDN ภายนอก เพื่อให้ทุก request ไปที่ origin เดียวกัน
-API client (`fetch` wrapper เดียว) ใส่ `Authorization: Bearer` เมื่อมี token และเมื่อได้ `401` จะลบ token แล้วพาไปหน้า login
+Superseded by [ADR-username-identity](ADR-username-identity.md): ระบบไม่มี token แล้ว เนื้อหาเดิมดูได้ใน git history
 
-### Why
+ส่วนที่ยังใช้อยู่:
+- ค่าที่ไม่ลับเก็บใน `localStorage` ได้ — ธีม light/dark (key `webboard-theme`) และชื่อผู้ใช้ล่าสุด (key `webboard-username`) โดยอ่าน/เขียนใน `try/catch` และหน้าเว็บต้องทำงานได้เมื่อ storage ใช้ไม่ได้
+- ฟอนต์เสิร์ฟจากแพ็กเกจ `@fontsource/*` ของแอปเอง ไม่โหลดจาก CDN ภายนอก เพื่อให้ทุก request ไปที่ origin เดียวกัน
+- API client เป็น `fetch` wrapper เดียว เรียก `/api/...` แบบ relative
 
-ตาม [ARCHITECTURE §9.1](../ARCHITECTURE.md#91-แต่ละ-layer-ทำอะไร) และลดผลของ XSS: script แปลกปลอมอ่าน storage ไม่ได้
-ผลคือ refresh หน้า = ต้อง login ใหม่ ซึ่งยอมรับได้เพราะ access token มีอายุ 60 นาทีและไม่มี refresh token อยู่แล้ว
+## 6. Decision 4 — ~~QR สร้างในเบราว์เซอร์ด้วย `qrcode`~~ (Superseded 2026-11-28)
 
-## 6. Decision 4 — QR สร้างในเบราว์เซอร์ด้วย `qrcode`
-
-`QRCode.toDataURL(otpAuthUri)` แล้วแสดงเป็น `<img>` พร้อมแสดง `sharedKey` ให้พิมพ์เองได้
-
-### Why
-
-`otpAuthUri` มี shared key ของ 2FA ถ้าส่งไปบริการสร้าง QR ภายนอก key จะรั่วออกนอกระบบ (NFR-006, เกณฑ์ 3)
+Superseded by [ADR-username-identity](ADR-username-identity.md): ไม่มีการตั้งค่ารหัสยืนยันตัวตนแล้ว จึงไม่ต้องสร้าง QR และถอด dependency `qrcode` ออก
 
 ## 7. Decision 5 — Quality gates ของ UI
 

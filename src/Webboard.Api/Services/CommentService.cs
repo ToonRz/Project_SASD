@@ -5,37 +5,20 @@ using Webboard.DataAccess.Entities;
 
 namespace Webboard.Api.Services;
 
-public enum CommentStatus
-{
-    Created,
-    TopicNotFound,
-    UserNotFound,
-}
-
-public record CommentResult(CommentStatus Status, CommentDto? Comment = null);
-
 public class CommentService(WebboardDbContext db, TimeProvider time)
 {
-    public async Task<CommentResult> CreateAsync(int userId, int topicId, CreateCommentRequest request)
+    /// <summary>Returns null when the topic does not exist.</summary>
+    public async Task<CommentDto?> CreateAsync(int topicId, CreateCommentRequest request)
     {
         if (!await db.Topics.AnyAsync(t => t.Id == topicId))
         {
-            return new CommentResult(CommentStatus.TopicNotFound);
-        }
-
-        var authorName = await db.Users
-            .Where(u => u.Id == userId)
-            .Select(u => u.DisplayName)
-            .SingleOrDefaultAsync();
-        if (authorName is null)
-        {
-            return new CommentResult(CommentStatus.UserNotFound);
+            return null;
         }
 
         var comment = new Comment
         {
             TopicId = topicId,
-            UserId = userId,
+            AuthorName = request.AuthorName.Trim(),
             ParentCommentId = null, // Reply is out of MVP scope (spec D13)
             Body = request.Body.Trim(),
             CreatedAt = time.GetUtcNow().UtcDateTime,
@@ -43,8 +26,6 @@ public class CommentService(WebboardDbContext db, TimeProvider time)
         db.Comments.Add(comment);
         await db.SaveChangesAsync();
 
-        return new CommentResult(
-            CommentStatus.Created,
-            new CommentDto(comment.Id, comment.TopicId, comment.ParentCommentId, authorName, comment.Body, comment.CreatedAt));
+        return new CommentDto(comment.Id, comment.TopicId, comment.ParentCommentId, comment.AuthorName, comment.Body, comment.CreatedAt);
     }
 }

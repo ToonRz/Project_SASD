@@ -10,7 +10,7 @@ Solution .NET ที่ build/test ได้, PostgreSQL ที่สร้า�
 ## Global constraints
 
 - กฎ layer ตาม [ARCHITECTURE §3](../../../docs/ARCHITECTURE.md#3-กฎการพึ่งพา-dependency-rules): Controller → Service → `DbContext`; response เป็น DTO
-- ชื่อผู้เขียนมาจาก claim `sub` ของ access token เท่านั้น
+- ชื่อผู้เขียนคือ `authorName` ที่ผู้ใช้พิมพ์ใน request body (trim แล้ว 1–30 ตัวอักษร) — ไม่มีบัญชีหรือการยืนยันตัวตน ([ADR-username-identity](../../../docs/architecture/decisions/ADR-username-identity.md))
 - Integration test ใช้ PostgreSQL จริง (`webboard_test`) ไม่ใช้ EF InMemory
 - Integration test ทุก class อยู่ใน `[Collection("Database")]` และเรียก `ResetDatabaseAsync()` ก่อนแต่ละ test ([spec](../../spec/spec-webboard-mvp.md) D11); secret ที่ test ต้องตั้งมีแค่ `ConnectionStrings:WebboardTest` (D12)
 - Schema เปลี่ยนผ่าน `dotnet ef migrations add` เท่านั้น
@@ -22,26 +22,21 @@ Solution .NET ที่ build/test ได้, PostgreSQL ที่สร้า�
 | --- | --- | --- | --- | --- |
 | [MVP-01](TASK-MVP-01-solution-skeleton.md) | Solution, projects, OpenAPI, ProblemDetails, test project | — | narawichswu (Claude) | DONE |
 | [MVP-02](TASK-MVP-02-database-dbcontext.md) | PostgreSQL ผ่าน compose, `WebboardDbContext`, test fixture | MVP-01 | narawichswu (Claude) | DONE |
-| [MVP-03](TASK-MVP-03-topic-comment-entities.md) | Entity `Topic`, `Comment` + migration | MVP-02, AUTH-01 | narawichswu (Claude) | DONE |
-| [MVP-04](TASK-MVP-04-topics-api.md) | `GET/POST /api/topics`, `GET /api/topics/{id}` | MVP-03, AUTH-03 | narawichswu (Claude) | DONE |
+| [MVP-03](TASK-MVP-03-topic-comment-entities.md) | Entity `Topic`, `Comment` + migration | MVP-02 | narawichswu (Claude) | DONE |
+| [MVP-04](TASK-MVP-04-topics-api.md) | `GET/POST /api/topics`, `GET /api/topics/{id}` | MVP-03 | narawichswu (Claude) | DONE |
 | [MVP-05](TASK-MVP-05-comments-api.md) | `POST /api/topics/{id}/comments` | MVP-04 | narawichswu (Claude) | DONE |
-| [MVP-06](TASK-MVP-06-presentation.md) | หน้าเว็บ: รายการ, กระทู้, login + 2FA, ตั้งกระทู้, ความเห็น | MVP-05, AUTH-03 | narawichswu (Claude) | DONE |
+| [MVP-06](TASK-MVP-06-presentation.md) | หน้าเว็บ: รายการ, กระทู้, ชื่อผู้ใช้, ตั้งกระทู้, ความเห็น | MVP-05 | narawichswu (Claude) | DONE |
 
 ## Dependency order
 
 ```text
-MVP-01 ─► MVP-02 ─┬─────────────► MVP-03 ─► MVP-04 ─► MVP-05 ─► MVP-06
-                  │                  ▲          ▲                  ▲
-                  └─► AUTH-01 ───────┘          │                  │
-                         └─► AUTH-02 ─► AUTH-03 ┴──────────────────┘
+MVP-01 ─► MVP-02 ─► MVP-03 ─► MVP-04 ─► MVP-05 ─► MVP-06
 ```
-
-AUTH-xx อยู่ใน [auth-login-2fa-to-do](../auth-login-2fa-to-do/tasks.md)
 
 ## Gates that outrank task status
 
 - Controller เรียก `DbContext` ตรง หรือคืน Entity เป็น response → reject
-- Request ของ Topic/Comment มีฟิลด์ผู้เขียน หรือ Service อ่านผู้เขียนจาก body → reject
+- Request ของ Topic/Comment ไม่ตรวจ `authorName` (ว่างหลัง trim หรือยาวเกิน 30 ต้องได้ `400`) → reject
 - Test ผ่านเพราะใช้ EF InMemory แทน PostgreSQL → reject
 - มี connection string ที่มี password ใน `appsettings*.json` หรือไฟล์ที่ commit → reject
 - Migration ที่ merge แล้วถูกแก้ → reject
@@ -49,6 +44,8 @@ AUTH-xx อยู่ใน [auth-login-2fa-to-do](../auth-login-2fa-to-do/tasks.
 ## Receipts
 
 _(เพิ่มเมื่อ task เสร็จ: คำสั่งจริง + output จริง)_
+
+> **หมายเหตุ (2026-11-28):** receipt ด้านล่างบันทึกก่อนตัดระบบสมาชิก จึงยังมีตาราง/ขั้นตอน/secret ของระบบนั้นอยู่ — ส่วนนั้นถูกถอดออกภายหลังตาม [ADR-username-identity](../../../docs/architecture/decisions/ADR-username-identity.md) (migration `RemoveAuthUseAuthorName`) receipt เป็นผลจริง ณ วันนั้นจึงไม่แก้ และยังไม่มี receipt ใหม่หลังตัด
 
 ### MVP-01 — DONE (narawichswu (Claude), 2026-10-31)
 

@@ -1,6 +1,6 @@
 # SPEC: Login ด้วยรหัสผ่าน + 2FA (TOTP)
 
-Status: Approved 2026-10-31 (narawichswu)
+Status: Withdrawn (2026-11-28) — ทีมตัดระบบสมาชิก/รหัสผ่าน/2FA ออกทั้งหมด ดู [ADR-username-identity](../../docs/architecture/decisions/ADR-username-identity.md) และ [SPECREQUIREMENT](../../docs/SPECREQUIREMENT.md) Change Record 2026-11-28; เดิม Approved 2026-10-31 (narawichswu) — เนื้อหาด้านล่างเก็บไว้เป็นประวัติ ลิงก์ board และ ARCHITECTURE §9 ไม่มีแล้ว
 Date: 2026-10-30
 Board: [auth-login-2fa-to-do/tasks.md](../to-do/auth-login-2fa-to-do/tasks.md)
 Requirements: FR-AUTH-001…008, NFR-004, NFR-006, NFR-007 ([SPECREQUIREMENT](../../docs/SPECREQUIREMENT.md) §4.6)

@@ -15,7 +15,7 @@
 
 - ตั้งกระทู้ (topic) ได้
 - เขียนความเห็น (comment) ได้
-- สมัครสมาชิก / login ด้วยรหัสผ่าน + 2FA (TOTP) — รหัสผ่านเก็บเป็น PBKDF2-HMAC-SHA256 ([เหตุผล](docs/architecture/decisions/ADR-auth-password-2fa.md))
+- ไม่มีระบบสมาชิก: ผู้ใช้พิมพ์ชื่อ (username) เองตอนตั้งกระทู้หรือเขียนความเห็น ([เหตุผล](docs/architecture/decisions/ADR-username-identity.md))
 
 ส่วนเสริม (ถ้ามีเวลา): comment ย่อยใน comment, tag ให้กระทู้, แยกห้อง (room)
 
@@ -35,14 +35,13 @@ dotnet run --project src/Webboard.Api     # Development: Swagger UI ที่ /s
 ต้องมี Node.js ≥ 20 (`.nvmrc`) — เลือกเทคโนโลยีใน [ADR-presentation-technology](docs/architecture/decisions/ADR-presentation-technology.md)
 
 ```sh
-dotnet run --project src/Webboard.Api        # terminal 1 (ต้องตั้ง Jwt:SigningKey และ DataProtection:KeysPath ก่อน)
+dotnet run --project src/Webboard.Api        # terminal 1
 npm ci --prefix src/webboard-web
 npm run dev --prefix src/webboard-web        # terminal 2 → เปิด http://localhost:5173
 ```
 
 - Vite proxy `/api` ไปที่ `http://localhost:5001` (ค่าเริ่มต้นตาม `launchSettings.json`); ถ้า API อยู่ที่อื่นตั้ง env `WEBBOARD_API_URL`
 - Gate ของ UI (ต้องผ่านก่อน merge): `npm run lint` (0 warning), `npm run typecheck`, `npm test`, `npm run build` — รันด้วย `--prefix src/webboard-web`
-- Token อยู่ใน memory เท่านั้น: refresh หน้า = ต้อง login ใหม่
 
 ### ฐานข้อมูล (PostgreSQL 17 ผ่าน Docker)
 
@@ -56,22 +55,6 @@ dotnet user-secrets set ConnectionStrings:WebboardTest "Host=localhost;Port=5432
 - ถ้าพอร์ต 5432 ถูกใช้อยู่ (เช่นมี PostgreSQL ติดตั้งในเครื่อง) ให้ตั้ง `POSTGRES_PORT=5433` ใน `.env` และใช้ `Port=5433` ใน connection string
 - script ใน `docker/initdb/` รันเฉพาะตอนสร้าง volume ครั้งแรก — ถ้ามี volume `pgdata` อยู่แล้วให้รัน `docker compose exec db createdb -U webboard webboard_test` เอง
 - Integration test ใช้ฐาน `webboard_test` เท่านั้น และต้องตั้ง `ConnectionStrings:WebboardTest` (หรือ env var `ConnectionStrings__WebboardTest`)
-
-### กุญแจ JWT (สำหรับ `dotnet run` เท่านั้น — test ไม่ต้องตั้ง)
-
-```sh
-dotnet user-secrets set Jwt:SigningKey "$(openssl rand -base64 32)" --project src/Webboard.Api
-```
-
-- ถ้าไม่ตั้ง หรือสั้นกว่า 32 bytes API จะไม่ start และข้อความ error บอกชื่อ `Jwt:SigningKey`
-
-### Data Protection key ring (สำหรับ `dotnet run` เท่านั้น — test ใช้ key แบบ ephemeral)
-
-```sh
-dotnet user-secrets set DataProtection:KeysPath <โฟลเดอร์นอก repo> --project src/Webboard.Api
-```
-
-- เก็บ shared key ของ 2FA แบบเข้ารหัสด้วย key ring นี้ — ถ้าลบโฟลเดอร์ ผู้ใช้ต้องตั้ง 2FA ใหม่; นอก environment `Testing` ถ้าไม่ตั้ง API จะไม่ start และข้อความ error บอกชื่อ `DataProtection:KeysPath`
 
 ## Documents
 

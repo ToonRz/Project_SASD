@@ -1,30 +1,19 @@
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { ApiError, apiRequest } from './client'
 import { problem, server } from '../test/server'
 
 describe('apiRequest', () => {
-  it('adds the Bearer header and parses JSON', async () => {
+  it('parses JSON and sends no Authorization header', async () => {
     server.use(
-      http.get('/api/auth/me', ({ request }) => HttpResponse.json({ auth: request.headers.get('Authorization') })),
+      http.get('/api/topics', ({ request }) => HttpResponse.json({ header: request.headers.get('Authorization') })),
     )
-    await expect(apiRequest('/api/auth/me', { token: 't1' })).resolves.toEqual({ auth: 'Bearer t1' })
+    await expect(apiRequest('/api/topics')).resolves.toEqual({ header: null })
   })
 
-  it('calls onUnauthorized once on 401 when a token was sent', async () => {
-    server.use(http.get('/api/auth/me', () => problem(401, 'Unauthorized')))
-    const onUnauthorized = vi.fn()
-    await expect(apiRequest('/api/auth/me', { token: 't1', onUnauthorized })).rejects.toBeInstanceOf(ApiError)
-    expect(onUnauthorized).toHaveBeenCalledTimes(1)
-  })
-
-  it('does not call onUnauthorized for a 401 without a token (bad credentials)', async () => {
-    server.use(http.post('/api/auth/login', () => problem(401, 'Invalid username or password.')))
-    const onUnauthorized = vi.fn()
-    await expect(
-      apiRequest('/api/auth/login', { method: 'POST', body: {}, onUnauthorized }),
-    ).rejects.toMatchObject({ status: 401, message: 'Invalid username or password.' })
-    expect(onUnauthorized).not.toHaveBeenCalled()
+  it('throws ApiError with the Problem Details message', async () => {
+    server.use(http.get('/api/topics/99', () => problem(404, 'Topic not found.')))
+    await expect(apiRequest('/api/topics/99')).rejects.toMatchObject({ status: 404, message: 'Topic not found.' })
   })
 
   it('turns validation Problem Details into field errors', async () => {
@@ -36,7 +25,7 @@ describe('apiRequest', () => {
         ),
       ),
     )
-    const err = await apiRequest('/api/topics', { method: 'POST', body: {}, token: 't' }).catch((e: unknown) => e)
+    const err = await apiRequest('/api/topics', { method: 'POST', body: {} }).catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ApiError)
     expect((err as ApiError).fieldErrors).toEqual({ Title: ['too long'] })
   })

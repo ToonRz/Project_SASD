@@ -31,6 +31,12 @@ namespace Webboard.DataAccess.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("author_name");
+
                     b.Property<string>("Body")
                         .IsRequired()
                         .HasColumnType("text")
@@ -48,18 +54,11 @@ namespace Webboard.DataAccess.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("topic_id");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer")
-                        .HasColumnName("user_id");
-
                     b.HasKey("Id")
                         .HasName("pk_comment");
 
                     b.HasIndex("ParentCommentId")
                         .HasDatabaseName("ix_comment_parent_comment_id");
-
-                    b.HasIndex("UserId")
-                        .HasDatabaseName("ix_comment_user_id");
 
                     b.HasIndex("TopicId", "CreatedAt")
                         .HasDatabaseName("ix_comment_topic_id_created_at");
@@ -76,6 +75,12 @@ namespace Webboard.DataAccess.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("author_name");
+
                     b.Property<string>("Body")
                         .IsRequired()
                         .HasColumnType("text")
@@ -91,80 +96,13 @@ namespace Webboard.DataAccess.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("title");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer")
-                        .HasColumnName("user_id");
-
                     b.HasKey("Id")
                         .HasName("pk_topic");
 
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("ix_topic_created_at");
 
-                    b.HasIndex("UserId")
-                        .HasDatabaseName("ix_topic_user_id");
-
                     b.ToTable("topic", (string)null);
-                });
-
-            modelBuilder.Entity("Webboard.DataAccess.Entities.User", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("id");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamptz")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("DisplayName")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("display_name");
-
-                    b.Property<int>("FailedLoginCount")
-                        .HasColumnType("integer")
-                        .HasColumnName("failed_login_count");
-
-                    b.Property<DateTimeOffset?>("LockoutUntil")
-                        .HasColumnType("timestamptz")
-                        .HasColumnName("lockout_until");
-
-                    b.Property<string>("PasswordHash")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("password_hash");
-
-                    b.Property<long?>("TotpLastStep")
-                        .HasColumnType("bigint")
-                        .HasColumnName("totp_last_step");
-
-                    b.Property<string>("TotpSecretProtected")
-                        .HasColumnType("text")
-                        .HasColumnName("totp_secret_protected");
-
-                    b.Property<bool>("TwoFactorEnabled")
-                        .HasColumnType("boolean")
-                        .HasColumnName("two_factor_enabled");
-
-                    b.Property<string>("Username")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("username");
-
-                    b.HasKey("Id")
-                        .HasName("pk_app_user");
-
-                    b.HasIndex("Username")
-                        .IsUnique()
-                        .HasDatabaseName("ix_app_user_username");
-
-                    b.ToTable("app_user", (string)null);
                 });
 
             modelBuilder.Entity("Webboard.DataAccess.Entities.Comment", b =>
@@ -182,30 +120,9 @@ namespace Webboard.DataAccess.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_comment_topics_topic_id");
 
-                    b.HasOne("Webboard.DataAccess.Entities.User", "Author")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_comment_users_user_id");
-
-                    b.Navigation("Author");
-
                     b.Navigation("ParentComment");
 
                     b.Navigation("Topic");
-                });
-
-            modelBuilder.Entity("Webboard.DataAccess.Entities.Topic", b =>
-                {
-                    b.HasOne("Webboard.DataAccess.Entities.User", "Author")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_topic_users_user_id");
-
-                    b.Navigation("Author");
                 });
 
             modelBuilder.Entity("Webboard.DataAccess.Entities.Topic", b =>

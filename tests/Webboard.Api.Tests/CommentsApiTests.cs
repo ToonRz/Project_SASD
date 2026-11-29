@@ -17,43 +17,19 @@ public class CommentsApiTests(WebboardApiFactory factory) : IAsyncLifetime
         return Task.CompletedTask;
     }
 
-    private Task<HttpResponseMessage> PostAsync(string url, object body, string? token)
-    {
-        var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
-        if (token is not null)
-        {
-            request.Headers.Authorization = new("Bearer", token);
-        }
-
-        return _client.SendAsync(request);
-    }
-
     private static async Task<JsonElement> Json(HttpResponseMessage response) =>
         await response.Content.ReadFromJsonAsync<JsonElement>();
 
-    private async Task<int> CreateTopicAsync(string token)
+    private async Task<int> CreateTopicAsync()
     {
-        var response = await PostAsync("/api/topics", new { title = "t", body = "b" }, token);
+        var response = await _client.PostAsJsonAsync("/api/topics", new { authorName = "alice", title = "t", body = "b" });
         return (await Json(response)).GetProperty("id").GetInt32();
-    }
-
-    [Fact]
-    public async Task Post_WithoutToken_Returns401()
-    {
-        var token = await TestAuth.GetAccessTokenAsync(_client, "alice");
-        var topicId = await CreateTopicAsync(token);
-
-        var response = await PostAsync($"/api/topics/{topicId}/comments", new { body = "hi" }, token: null);
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]
     public async Task Post_UnknownTopic_Returns404()
     {
-        var token = await TestAuth.GetAccessTokenAsync(_client, "alice");
-
-        var response = await PostAsync("/api/topics/999/comments", new { body = "hi" }, token);
+        var response = await _client.PostAsJsonAsync("/api/topics/999/comments", new { authorName = "alice", body = "hi" });
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -62,27 +38,38 @@ public class CommentsApiTests(WebboardApiFactory factory) : IAsyncLifetime
     [Fact]
     public async Task Post_EmptyBody_Returns400WithBodyError()
     {
-        var token = await TestAuth.GetAccessTokenAsync(_client, "alice");
-        var topicId = await CreateTopicAsync(token);
+        var topicId = await CreateTopicAsync();
 
-        var response = await PostAsync($"/api/topics/{topicId}/comments", new { body = "" }, token);
+        var response = await _client.PostAsJsonAsync($"/api/topics/{topicId}/comments", new { authorName = "alice", body = "" });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var errors = (await Json(response)).GetProperty("errors");
         Assert.Contains(errors.EnumerateObject(), p => p.Name.Equals("Body", StringComparison.OrdinalIgnoreCase));
     }
 
-    [Fact]
-    public async Task Post_Valid_Returns201WithAuthorFromTokenAndNullParent()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")] // 31 chars
+    public async Task Post_InvalidAuthorName_Returns400WithAuthorNameError(string? authorName)
     {
-        var aliceToken = await TestAuth.GetAccessTokenAsync(_client, "alice");
-        var topicId = await CreateTopicAsync(aliceToken);
-        var bobToken = await TestAuth.GetAccessTokenAsync(_client, "bob");
+        var topicId = await CreateTopicAsync();
 
-        var response = await PostAsync(
+        var response = await _client.PostAsJsonAsync($"/api/topics/{topicId}/comments", new { authorName, body = "hi" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var errors = (await Json(response)).GetProperty("errors");
+        Assert.Contains(errors.EnumerateObject(), p => p.Name.Equals("AuthorName", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task Post_Valid_Returns201WithTypedAuthorAndNullParent()
+    {
+        var topicId = await CreateTopicAsync();
+
+        var response = await _client.PostAsJsonAsync(
             $"/api/topics/{topicId}/comments",
-            new { body = "hi", authorName = "mallory", parentCommentId = 1 },
-            bobToken);
+            new { authorName = " bob ", body = "hi", parentCommentId = 1 });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var comment = await Json(response);
@@ -96,15 +83,16 @@ public class CommentsApiTests(WebboardApiFactory factory) : IAsyncLifetime
     [Fact]
     public async Task TwoComments_AreReturnedOldestFirstAndCounted()
     {
-        var token = await TestAuth.GetAccessTokenAsync(_client, "alice");
-        var topicId = await CreateTopicAsync(token);
-        await PostAsync($"/api/topics/{topicId}/comments", new { body = "first" }, token);
-        await PostAsync($"/api/topics/{topicId}/comments", new { body = "second" }, token);
+        var topicId = await CreateTopicAsync();
+        await _client.PostAsJsonAsync($"/api/topics/{topicId}/comments", new { authorName = "alice", body = "first" });
+        await _client.PostAsJsonAsync($"/api/topics/{topicId}/comments", new { authorName = "bob", body = "second" });
 
         var detail = await Json(await _client.GetAsync($"/api/topics/{topicId}"));
         var list = await Json(await _client.GetAsync("/api/topics"));
 
-        Assert.Equal(["first", "second"], detail.GetProperty("comments").EnumerateArray().Select(c => c.GetProperty("body").GetString()));
+        var comments = detail.GetProperty("comments").EnumerateArray().ToList();
+        Assert.Equal(["first", "second"], comments.Select(c => c.GetProperty("body").GetString()));
+        Assert.Equal(["alice", "bob"], comments.Select(c => c.GetProperty("authorName").GetString()));
         Assert.Equal(2, list[0].GetProperty("commentCount").GetInt32());
     }
 }

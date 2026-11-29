@@ -14,26 +14,18 @@ public class TopicCommentSchemaTests(WebboardApiFactory factory) : IAsyncLifetim
 
     private WebboardDbContext NewDb() => factory.Services.CreateScope().ServiceProvider.GetRequiredService<WebboardDbContext>();
 
-    private static async Task<User> AddUserAsync(WebboardDbContext db)
+    private static Topic NewTopic(string? title = null) => new()
     {
-        var user = new User { Username = "alice", DisplayName = "Alice", PasswordHash = "x" };
-        db.Users.Add(user);
-        await db.SaveChangesAsync();
-        return user;
-    }
-
-    private static Topic NewTopic(int userId, string? title = null) => new()
-    {
-        UserId = userId,
+        AuthorName = "alice",
         Title = title ?? "Hello",
         Body = "World",
         CreatedAt = DateTime.UtcNow,
     };
 
-    private static Comment NewComment(int topicId, int userId, int? parentId = null) => new()
+    private static Comment NewComment(int topicId, int? parentId = null) => new()
     {
         TopicId = topicId,
-        UserId = userId,
+        AuthorName = "bob",
         ParentCommentId = parentId,
         Body = "Nice",
         CreatedAt = DateTime.UtcNow,
@@ -43,8 +35,7 @@ public class TopicCommentSchemaTests(WebboardApiFactory factory) : IAsyncLifetim
     public async Task InsertCommentWithUnknownTopic_ThrowsDbUpdateException()
     {
         var db = NewDb();
-        var user = await AddUserAsync(db);
-        db.Comments.Add(NewComment(topicId: 999, user.Id));
+        db.Comments.Add(NewComment(topicId: 999));
 
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
@@ -53,20 +44,32 @@ public class TopicCommentSchemaTests(WebboardApiFactory factory) : IAsyncLifetim
     public async Task InsertCommentWithUnknownParent_ThrowsDbUpdateException()
     {
         var db = NewDb();
-        var user = await AddUserAsync(db);
-        var topic = NewTopic(user.Id);
+        var topic = NewTopic();
         db.Topics.Add(topic);
         await db.SaveChangesAsync();
-        db.Comments.Add(NewComment(topic.Id, user.Id, parentId: 999));
+        db.Comments.Add(NewComment(topic.Id, parentId: 999));
 
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
 
     [Fact]
-    public async Task InsertTopicWithUnknownUser_ThrowsDbUpdateException()
+    public async Task InsertTopicWithoutAuthorName_ThrowsDbUpdateException()
     {
         var db = NewDb();
-        db.Topics.Add(NewTopic(userId: 999));
+        var topic = NewTopic();
+        topic.AuthorName = null!;
+        db.Topics.Add(topic);
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task InsertTopicWithAuthorNameOf31Chars_ThrowsDbUpdateException()
+    {
+        var db = NewDb();
+        var topic = NewTopic();
+        topic.AuthorName = new string('a', 31);
+        db.Topics.Add(topic);
 
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
@@ -75,14 +78,13 @@ public class TopicCommentSchemaTests(WebboardApiFactory factory) : IAsyncLifetim
     public async Task DeleteTopic_CascadesToComments()
     {
         var db = NewDb();
-        var user = await AddUserAsync(db);
-        var topic = NewTopic(user.Id);
+        var topic = NewTopic();
         db.Topics.Add(topic);
         await db.SaveChangesAsync();
-        var parent = NewComment(topic.Id, user.Id);
+        var parent = NewComment(topic.Id);
         db.Comments.Add(parent);
         await db.SaveChangesAsync();
-        db.Comments.Add(NewComment(topic.Id, user.Id, parent.Id));
+        db.Comments.Add(NewComment(topic.Id, parent.Id));
         await db.SaveChangesAsync();
 
         await db.Database.ExecuteSqlRawAsync("DELETE FROM topic");
@@ -94,14 +96,13 @@ public class TopicCommentSchemaTests(WebboardApiFactory factory) : IAsyncLifetim
     public async Task DeleteParentComment_CascadesToReplies()
     {
         var db = NewDb();
-        var user = await AddUserAsync(db);
-        var topic = NewTopic(user.Id);
+        var topic = NewTopic();
         db.Topics.Add(topic);
         await db.SaveChangesAsync();
-        var parent = NewComment(topic.Id, user.Id);
+        var parent = NewComment(topic.Id);
         db.Comments.Add(parent);
         await db.SaveChangesAsync();
-        db.Comments.Add(NewComment(topic.Id, user.Id, parent.Id));
+        db.Comments.Add(NewComment(topic.Id, parent.Id));
         await db.SaveChangesAsync();
 
         await db.Database.ExecuteSqlRawAsync("DELETE FROM comment WHERE parent_comment_id IS NULL");
@@ -113,8 +114,7 @@ public class TopicCommentSchemaTests(WebboardApiFactory factory) : IAsyncLifetim
     public async Task InsertTopicWithTitleOf201Chars_ThrowsDbUpdateException()
     {
         var db = NewDb();
-        var user = await AddUserAsync(db);
-        db.Topics.Add(NewTopic(user.Id, new string('a', 201)));
+        db.Topics.Add(NewTopic(new string('a', 201)));
 
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
@@ -123,8 +123,7 @@ public class TopicCommentSchemaTests(WebboardApiFactory factory) : IAsyncLifetim
     public async Task InsertTopicWithTitleOf200Chars_Succeeds()
     {
         var db = NewDb();
-        var user = await AddUserAsync(db);
-        db.Topics.Add(NewTopic(user.Id, new string('a', 200)));
+        db.Topics.Add(NewTopic(new string('a', 200)));
 
         await db.SaveChangesAsync();
     }

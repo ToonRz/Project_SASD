@@ -1,3 +1,5 @@
+// Node types for process.env below (this file runs in Vitest, not the browser).
+/// <reference types="node" />
 process.env.TZ = 'Asia/Bangkok'
 
 import '@testing-library/jest-dom/vitest'
@@ -15,5 +17,6 @@ afterEach(() => {
   server.resetHandlers()
   cleanup()
   requestedPaths.length = 0
+  localStorage.clear()
 })
 afterAll(() => server.close())

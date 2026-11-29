@@ -10,7 +10,7 @@ public class CommentConfiguration : IEntityTypeConfiguration<Comment>
     {
         builder.ToTable("comment");
         builder.Property(c => c.CreatedAt).HasColumnType("timestamptz");
-        builder.HasOne(c => c.Author).WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Restrict);
+        builder.Property(c => c.AuthorName).HasMaxLength(30);
         builder.HasOne(c => c.ParentComment).WithMany().HasForeignKey(c => c.ParentCommentId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(c => new { c.TopicId, c.CreatedAt });
     }

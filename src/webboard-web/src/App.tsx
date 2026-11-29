@@ -1,11 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Link, Route, Routes } from 'react-router'
-import { AuthProvider, useAuth } from './auth/AuthContext'
-import LoginPage from './pages/LoginPage'
-import RegisterPage from './pages/RegisterPage'
+import { USERNAME_MAX_LENGTH, UsernameProvider, useUsername } from './identity/UsernameContext'
 import TopicPage from './pages/TopicPage'
 import TopicsPage from './pages/TopicsPage'
-import TwoFactorPage from './pages/TwoFactorPage'
 import { BrandMark } from './components'
 import './styles/app.css'
 
@@ -56,8 +53,34 @@ function ThemeToggle() {
   )
 }
 
+/** The name sent as `authorName` on every post; there are no accounts. */
+function UsernameField() {
+  const { username, setUsername } = useUsername()
+  // A local draft keeps spaces the viewer is still typing; the context stores the trimmed name.
+  const [draft, setDraft] = useState(username)
+  const id = useId()
+  return (
+    <div className="name-field">
+      <label htmlFor={id}>ชื่อผู้ใช้</label>
+      <input
+        id={id}
+        name="username"
+        type="text"
+        autoComplete="nickname"
+        maxLength={USERNAME_MAX_LENGTH}
+        placeholder="ตั้งชื่อของคุณ"
+        value={draft}
+        onChange={(e) => {
+          setDraft(e.target.value)
+          setUsername(e.target.value)
+        }}
+        onBlur={() => setDraft(username)}
+      />
+    </div>
+  )
+}
+
 function SiteHeader() {
-  const { user, isAuthenticated, logout } = useAuth()
   return (
     <header className="site">
       <Link className="brand" to="/">
@@ -65,26 +88,8 @@ function SiteHeader() {
         <span>Webboard</span>
       </Link>
       <div className="acts">
+        <UsernameField />
         <ThemeToggle />
-        {isAuthenticated ? (
-          <>
-            <span className="me">
-              สวัสดี <b>{user?.displayName}</b>
-            </span>
-            <button className="btn btn-white btn-sm" type="button" onClick={logout}>
-              ออกจากระบบ
-            </button>
-          </>
-        ) : (
-          <>
-            <Link className="btn btn-white btn-sm" to="/login">
-              เข้าสู่ระบบ
-            </Link>
-            <Link className="btn btn-primary btn-sm" to="/register">
-              สมัครสมาชิก
-            </Link>
-          </>
-        )}
       </div>
     </header>
   )
@@ -92,20 +97,17 @@ function SiteHeader() {
 
 export default function App() {
   return (
-    <AuthProvider>
+    <UsernameProvider>
       <div className="app">
         <SiteHeader />
         <main className="view">
           <Routes>
             <Route path="/" element={<TopicsPage />} />
             <Route path="/topics/:id" element={<TopicPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/login/2fa" element={<TwoFactorPage />} />
             <Route path="*" element={<p className="board">ไม่พบหน้านี้</p>} />
           </Routes>
         </main>
       </div>
-    </AuthProvider>
+    </UsernameProvider>
   )
 }

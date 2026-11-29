@@ -16,7 +16,7 @@
   - `services.postgres: postgres:17` (health check `pg_isready`) และสร้าง `webboard_test`
   - `actions/setup-dotnet` อ่านเวอร์ชันจาก `global.json`
   - `dotnet tool restore`, `dotnet build -warnaserror`, `dotnet format --verify-no-changes`, `dotnet test`
-  - `ConnectionStrings__WebboardTest` และ `Jwt__SigningKey` ตั้งเป็นค่าทดสอบใน `env` ของ job (ไม่ใช่ secret จริง)
+  - `ConnectionStrings__WebboardTest` ตั้งเป็นค่าทดสอบใน `env` ของ job (ไม่ใช่ secret จริง)
 - Modify `CONTRIBUTING.md` — ระบุว่า PR ต้องผ่าน check `ci`
 
 ## Steps
