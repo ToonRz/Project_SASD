@@ -8,6 +8,8 @@ builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<RoomService>();
+builder.Services.AddScoped<TagService>();
 builder.Services.AddScoped<TopicService>();
 builder.Services.AddScoped<CommentService>();
 builder.Services.AddDbContext<WebboardDbContext>((sp, options) =>

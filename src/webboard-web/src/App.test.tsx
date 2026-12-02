@@ -8,9 +8,8 @@ import { renderApp } from './test/render'
 
 describe('without a username', () => {
   it('shows the new-topic form with a hint and a disabled submit', async () => {
-    renderApp('/')
-    await screen.findByText('Hello board')
-    expect(screen.getByLabelText('หัวข้อกระทู้')).toBeInTheDocument()
+    renderApp('/new')
+    await screen.findByLabelText('หัวข้อกระทู้')
     expect(screen.getByText(/ตั้งชื่อผู้ใช้ด้านบนก่อนตั้งกระทู้/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'ตั้งกระทู้' })).toBeDisabled()
   })
@@ -32,36 +31,43 @@ describe('without a username', () => {
 })
 
 describe('with a username', () => {
-  it('sends the trimmed username as authorName when creating a topic, without a token', async () => {
+  it('sends roomId, tags, and trimmed username as authorName when creating a topic', async () => {
     let sent: CreateTopicRequest | null = null
     let authHeader: string | null = 'unset'
     server.use(
       http.post('/api/topics', async ({ request }) => {
         authHeader = request.headers.get('Authorization')
         sent = (await request.json()) as CreateTopicRequest
-        return HttpResponse.json(topicSummary({ id: 2, title: sent.title, authorName: sent.authorName }), { status: 201 })
+        return HttpResponse.json(
+          topicSummary({ id: 2, roomId: sent.roomId, title: sent.title, authorName: sent.authorName, tags: sent.tags ?? [] }),
+          { status: 201 },
+        )
       }),
     )
-    renderApp('/')
+    renderApp('/new')
     const ue = userEvent.setup()
     await ue.type(screen.getByLabelText('ชื่อผู้ใช้'), '  Ton  ')
-    await ue.type(await screen.findByLabelText('หัวข้อกระทู้'), 'New one')
+    await ue.click(await screen.findByRole('radio', { name: 'เทคโนโลยี' }))
+    await ue.type(screen.getByLabelText('หัวข้อกระทู้'), 'New one')
     await ue.type(screen.getByLabelText('เนื้อหา'), 'Body')
+    await ue.type(screen.getByLabelText(/แท็ก/), 'EF Core{Enter}')
     expect(screen.queryByText(/ตั้งชื่อผู้ใช้ด้านบน/)).not.toBeInTheDocument()
     await ue.click(screen.getByRole('button', { name: 'ตั้งกระทู้' }))
-    await waitFor(() => expect(sent).toEqual({ authorName: 'Ton', title: 'New one', body: 'Body' }))
+    await waitFor(() =>
+      expect(sent).toEqual({ authorName: 'Ton', roomId: 3, title: 'New one', body: 'Body', tags: ['ef-core'] }),
+    )
     expect(authHeader).toBeNull()
   })
 
   it('keeps the username across a remount via localStorage', async () => {
-    const first = renderApp('/')
+    const first = renderApp('/new')
     const ue = userEvent.setup()
     await ue.type(screen.getByLabelText('ชื่อผู้ใช้'), 'Ton')
     first.unmount()
 
-    renderApp('/')
+    renderApp('/new')
     expect(screen.getByLabelText('ชื่อผู้ใช้')).toHaveValue('Ton')
-    await screen.findByText('Hello board')
+    await screen.findByLabelText('หัวข้อกระทู้')
     expect(screen.getByRole('button', { name: 'ตั้งกระทู้' })).toBeEnabled()
   })
 
@@ -72,22 +78,23 @@ describe('with a username', () => {
     expect(screen.getByLabelText('ชื่อผู้ใช้')).toHaveValue('x'.repeat(30))
   })
 
-  it('posts a comment with authorName and shows it', async () => {
-    let sent: CreateCommentRequest | null = null
+  it('posts a comment and a nested reply with parentCommentId', async () => {
+    const sentList: CreateCommentRequest[] = []
     let comments: CommentDto[] = []
     server.use(
       http.get('/api/topics/1', () => HttpResponse.json(topicDetail({ comments }))),
       http.post('/api/topics/1/comments', async ({ request }) => {
-        sent = (await request.json()) as CreateCommentRequest
+        const payload = (await request.json()) as CreateCommentRequest
+        sentList.push(payload)
         const comment: CommentDto = {
-          id: 9,
+          id: 9 + sentList.length,
           topicId: 1,
-          parentCommentId: null,
-          authorName: sent.authorName,
-          body: sent.body,
+          parentCommentId: payload.parentCommentId ?? null,
+          authorName: payload.authorName,
+          body: payload.body,
           createdAt: '2026-10-31T09:00:00Z',
         }
-        comments = [comment]
+        comments = [...comments, comment]
         return HttpResponse.json(comment, { status: 201 })
       }),
     )
@@ -97,12 +104,34 @@ describe('with a username', () => {
     await ue.type(await screen.findByLabelText('ความเห็น'), 'Nice')
     await ue.click(screen.getByRole('button', { name: 'ส่งความเห็น' }))
     expect(await screen.findByText('Nice')).toBeInTheDocument()
-    expect(screen.getByText('Mai')).toBeInTheDocument()
-    expect(sent).toEqual({ authorName: 'Mai', body: 'Nice' })
+
+    await ue.click(screen.getByRole('button', { name: 'ตอบกลับ' }))
+    await ue.type(screen.getByLabelText('ตอบกลับ Mai'), 'Thanks!')
+    await ue.click(screen.getByRole('button', { name: 'ส่งคำตอบกลับ' }))
+    expect(await screen.findByText('Thanks!')).toBeInTheDocument()
+    expect(sentList).toEqual([
+      { authorName: 'Mai', body: 'Nice' },
+      { authorName: 'Mai', body: 'Thanks!', parentCommentId: 10 },
+    ])
   })
 })
 
-describe('rendering of API data', () => {
+describe('search, rooms, and rendering of API data', () => {
+  it('submits search queries to /api/topics?q=...', async () => {
+    let lastUrl = ''
+    server.use(
+      http.get('/api/topics', ({ request }) => {
+        lastUrl = request.url
+        return HttpResponse.json([topicSummary({ title: 'Search match' })])
+      }),
+    )
+    renderApp('/')
+    const ue = userEvent.setup()
+    await screen.findByText('Search match')
+    await ue.type(screen.getByLabelText('ค้นหากระทู้'), 'ef-core{Enter}')
+    await waitFor(() => expect(lastUrl).toContain('/api/topics?q=ef-core'))
+  })
+
   it('renders a <script> title as text, not markup', async () => {
     const evil = '<script>alert(1)</script>'
     server.use(

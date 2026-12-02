@@ -66,6 +66,135 @@ namespace Webboard.DataAccess.Migrations
                     b.ToTable("comment", (string)null);
                 });
 
+            modelBuilder.Entity("Webboard.DataAccess.Entities.Room", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("color");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("icon");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Sticker")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("sticker");
+
+                    b.HasKey("Id")
+                        .HasName("pk_room");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_room_name");
+
+                    b.ToTable("room", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Color = "caramel",
+                            Description = "คุยเรื่องทั่วไป แนะนำตัว ถามตอบสารพัด",
+                            Icon = "i-chat",
+                            Name = "ทั่วไป",
+                            Sticker = "คุยเล่นได้"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Color = "stone",
+                            Description = "ติวหนังสือ แชร์สรุป ปรึกษาเรื่องเรียนและฝึกงาน",
+                            Icon = "i-book",
+                            Name = "การเรียน",
+                            Sticker = "ติวด้วยกัน"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Color = "honey",
+                            Description = "โค้ด ฐานข้อมูล เครื่องมือ และปัญหาระหว่างทำโปรเจกต์",
+                            Icon = "i-code",
+                            Name = "เทคโนโลยี",
+                            Sticker = "ถามได้ทุกบั๊ก"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Color = "peach",
+                            Description = "ร้านอร่อย สูตรอาหาร และรีวิวของกิน",
+                            Icon = "i-bowl",
+                            Name = "อาหาร",
+                            Sticker = "หิวแล้ว"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Color = "latte",
+                            Description = "แผนเที่ยว รีวิวที่พัก และการเดินทาง",
+                            Icon = "i-plane",
+                            Name = "ท่องเที่ยว",
+                            Sticker = "ไปกัน!"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Color = "matcha",
+                            Description = "แชร์เพลง เครื่องดนตรี และคอนเสิร์ต",
+                            Icon = "i-music",
+                            Name = "ดนตรี",
+                            Sticker = "เปิดดังๆ"
+                        });
+                });
+
+            modelBuilder.Entity("Webboard.DataAccess.Entities.Tag", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tag");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_tag_name");
+
+                    b.ToTable("tag", (string)null);
+                });
+
             modelBuilder.Entity("Webboard.DataAccess.Entities.Topic", b =>
                 {
                     b.Property<int>("Id")
@@ -90,6 +219,12 @@ namespace Webboard.DataAccess.Migrations
                         .HasColumnType("timestamptz")
                         .HasColumnName("created_at");
 
+                    b.Property<int>("RoomId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("room_id");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -102,7 +237,29 @@ namespace Webboard.DataAccess.Migrations
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("ix_topic_created_at");
 
+                    b.HasIndex("RoomId")
+                        .HasDatabaseName("ix_topic_room_id");
+
                     b.ToTable("topic", (string)null);
+                });
+
+            modelBuilder.Entity("Webboard.DataAccess.Entities.TopicTag", b =>
+                {
+                    b.Property<int>("TopicId")
+                        .HasColumnType("integer")
+                        .HasColumnName("topic_id");
+
+                    b.Property<int>("TagId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tag_id");
+
+                    b.HasKey("TopicId", "TagId")
+                        .HasName("pk_topic_tag");
+
+                    b.HasIndex("TagId")
+                        .HasDatabaseName("ix_topic_tag_tag_id");
+
+                    b.ToTable("topic_tag", (string)null);
                 });
 
             modelBuilder.Entity("Webboard.DataAccess.Entities.Comment", b =>
@@ -127,7 +284,52 @@ namespace Webboard.DataAccess.Migrations
 
             modelBuilder.Entity("Webboard.DataAccess.Entities.Topic", b =>
                 {
+                    b.HasOne("Webboard.DataAccess.Entities.Room", "Room")
+                        .WithMany("Topics")
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_topic_room_room_id");
+
+                    b.Navigation("Room");
+                });
+
+            modelBuilder.Entity("Webboard.DataAccess.Entities.TopicTag", b =>
+                {
+                    b.HasOne("Webboard.DataAccess.Entities.Tag", "Tag")
+                        .WithMany("TopicTags")
+                        .HasForeignKey("TagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_topic_tag_tag_tag_id");
+
+                    b.HasOne("Webboard.DataAccess.Entities.Topic", "Topic")
+                        .WithMany("TopicTags")
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_topic_tag_topic_topic_id");
+
+                    b.Navigation("Tag");
+
+                    b.Navigation("Topic");
+                });
+
+            modelBuilder.Entity("Webboard.DataAccess.Entities.Room", b =>
+                {
+                    b.Navigation("Topics");
+                });
+
+            modelBuilder.Entity("Webboard.DataAccess.Entities.Tag", b =>
+                {
+                    b.Navigation("TopicTags");
+                });
+
+            modelBuilder.Entity("Webboard.DataAccess.Entities.Topic", b =>
+                {
                     b.Navigation("Comments");
+
+                    b.Navigation("TopicTags");
                 });
 #pragma warning restore 612, 618
         }

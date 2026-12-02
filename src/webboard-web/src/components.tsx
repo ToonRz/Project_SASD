@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 import { ApiError } from './api/client'
 
 /** Server times are UTC (timestamptz); show them in the viewer's local time (NFR-002). */
@@ -14,6 +14,46 @@ export function errorMessage(err: unknown): string {
 
 export function fieldErrorsOf(err: unknown): Record<string, string[]> {
   return err instanceof ApiError ? err.fieldErrors : {}
+}
+
+export function normalizeTag(raw: string): string {
+  return raw.trim().replace(/^#+/, '').replace(/\s+/g, '-').toLowerCase()
+}
+
+export function roomColorVar(color: string): string {
+  switch (color) {
+    case 'honey':
+    case 'latte':
+    case 'peach':
+    case 'caramel':
+    case 'stone':
+    case 'matcha':
+      return `var(--c-${color})`
+    default:
+      return 'var(--c-caramel)'
+  }
+}
+
+export function RoomIcon({ icon, color, size = 'sm' }: { icon: string; color: string; size?: 'sm' | 'md' | 'lg' }) {
+  return (
+    <span className={`r-ic r-ic-${size}`} style={{ '--rc': roomColorVar(color) } as CSSProperties} aria-hidden="true">
+      <svg className="i" viewBox="0 0 24 24">
+        {icon === 'i-book' ? (
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+        ) : icon === 'i-code' ? (
+          <path d="m16 18 6-6-6-6M8 6l-6 6 6 6" />
+        ) : icon === 'i-bowl' ? (
+          <path d="M4 11h16a8 8 0 0 1-16 0ZM7 11V7m5 4V5m5 6V8" />
+        ) : icon === 'i-plane' ? (
+          <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z" />
+        ) : icon === 'i-music' ? (
+          <path d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+        ) : (
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        )}
+      </svg>
+    </span>
+  )
 }
 
 interface FieldProps {

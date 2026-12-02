@@ -69,7 +69,7 @@ public class CommentsApiTests(WebboardApiFactory factory) : IAsyncLifetime
 
         var response = await _client.PostAsJsonAsync(
             $"/api/topics/{topicId}/comments",
-            new { authorName = " bob ", body = "hi", parentCommentId = 1 });
+            new { authorName = " bob ", body = "hi" });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var comment = await Json(response);
@@ -78,6 +78,39 @@ public class CommentsApiTests(WebboardApiFactory factory) : IAsyncLifetime
         Assert.Equal(topicId, comment.GetProperty("topicId").GetInt32());
         Assert.Equal("hi", comment.GetProperty("body").GetString());
         Assert.False(string.IsNullOrEmpty(response.Headers.Location?.OriginalString));
+    }
+
+    [Fact]
+    public async Task Post_ReplyToExistingComment_Returns201WithParentCommentId()
+    {
+        var topicId = await CreateTopicAsync();
+        var parentRes = await _client.PostAsJsonAsync($"/api/topics/{topicId}/comments", new { authorName = "alice", body = "parent" });
+        var parentId = (await Json(parentRes)).GetProperty("id").GetInt32();
+
+        var replyRes = await _client.PostAsJsonAsync(
+            $"/api/topics/{topicId}/comments",
+            new { authorName = "bob", body = "child", parentCommentId = parentId });
+
+        Assert.Equal(HttpStatusCode.Created, replyRes.StatusCode);
+        var reply = await Json(replyRes);
+        Assert.Equal(parentId, reply.GetProperty("parentCommentId").GetInt32());
+    }
+
+    [Fact]
+    public async Task Post_ReplyToUnknownOrOtherTopicParent_Returns400WithParentCommentIdError()
+    {
+        var topic1 = await CreateTopicAsync();
+        var topic2 = await CreateTopicAsync();
+        var parentRes = await _client.PostAsJsonAsync($"/api/topics/{topic1}/comments", new { authorName = "alice", body = "in topic 1" });
+        var parentId = (await Json(parentRes)).GetProperty("id").GetInt32();
+
+        var badReply = await _client.PostAsJsonAsync(
+            $"/api/topics/{topic2}/comments",
+            new { authorName = "bob", body = "cross-topic", parentCommentId = parentId });
+
+        Assert.Equal(HttpStatusCode.BadRequest, badReply.StatusCode);
+        var errors = (await Json(badReply)).GetProperty("errors");
+        Assert.Contains(errors.EnumerateObject(), p => p.Name.Equals("ParentCommentId", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

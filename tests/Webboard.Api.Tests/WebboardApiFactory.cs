@@ -53,7 +53,7 @@ public class WebboardApiFactory : WebApplicationFactory<Program>
 
         var tables = db.Model.GetEntityTypes()
             .Select(e => (Schema: e.GetSchema() ?? "public", Table: e.GetTableName()))
-            .Where(t => t.Table is not null)
+            .Where(t => t.Table is not null && t.Table != "room")
             .Select(t => $"\"{t.Schema}\".\"{t.Table}\"")
             .Distinct()
             .ToList();

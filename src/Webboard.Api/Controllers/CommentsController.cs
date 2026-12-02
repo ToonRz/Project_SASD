@@ -11,10 +11,18 @@ public class CommentsController(CommentService comments) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<CommentDto>> Create(int topicId, CreateCommentRequest request)
     {
-        var comment = await comments.CreateAsync(topicId, request);
+        var (comment, topicNotFound, errors) = await comments.CreateAsync(topicId, request);
+        if (topicNotFound)
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound, detail: "Topic not found.");
+        }
+
+        if (errors is not null)
+        {
+            return ValidationProblem(new ValidationProblemDetails(errors));
+        }
+
         // There is no single-comment endpoint; the comment is read as part of its topic.
-        return comment is null
-            ? Problem(statusCode: StatusCodes.Status404NotFound, detail: "Topic not found.")
-            : Created($"/api/topics/{topicId}", comment);
+        return Created($"/api/topics/{topicId}", comment);
     }
 }

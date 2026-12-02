@@ -119,6 +119,63 @@ public class TopicsApiTests(WebboardApiFactory factory) : IAsyncLifetime
         Assert.Equal(0, created.GetProperty("commentCount").GetInt32());
     }
 
+    [Fact]
+    public async Task RoomsAndTags_AndTopicFilters_WorkEndToEnd()
+    {
+        var res1 = await PostTopicAsync(new
+        {
+            authorName = "alice",
+            roomId = 3,
+            title = "EF Core migration tips",
+            body = "Always pull main first",
+            tags = new[] { "#EF Core", "DotNet", "dotnet" },
+        });
+        Assert.Equal(HttpStatusCode.Created, res1.StatusCode);
+        var t1 = await Json(res1);
+        Assert.Equal(3, t1.GetProperty("roomId").GetInt32());
+        Assert.Equal(["dotnet", "ef-core"], t1.GetProperty("tags").EnumerateArray().Select(e => e.GetString()).ToList());
+
+        var res2 = await PostTopicAsync(new { authorName = "bob", roomId = 4, title = "ข้าวมันไก่สามย่าน", body = "เปิดดึก", tags = new[] { "รีวิว" } });
+        Assert.Equal(HttpStatusCode.Created, res2.StatusCode);
+
+        var rooms = (await Json(await _client.GetAsync("/api/rooms"))).EnumerateArray().ToList();
+        Assert.Equal(6, rooms.Count);
+        Assert.Equal(1, rooms.Single(r => r.GetProperty("id").GetInt32() == 3).GetProperty("topicCount").GetInt32());
+
+        var tags = (await Json(await _client.GetAsync("/api/tags"))).EnumerateArray().ToList();
+        Assert.Equal(3, tags.Count);
+
+        var byRoom = (await Json(await _client.GetAsync("/api/topics?roomId=3"))).EnumerateArray().ToList();
+        Assert.Single(byRoom);
+        Assert.Equal("EF Core migration tips", byRoom[0].GetProperty("title").GetString());
+
+        var byTag = (await Json(await _client.GetAsync("/api/topics?tag=ef-core"))).EnumerateArray().ToList();
+        Assert.Single(byTag);
+
+        var byQuery = (await Json(await _client.GetAsync("/api/topics?q=ข้าวมันไก่"))).EnumerateArray().ToList();
+        Assert.Single(byQuery);
+        Assert.Equal(4, byQuery[0].GetProperty("roomId").GetInt32());
+    }
+
+    [Fact]
+    public async Task Post_InvalidRoomIdOrTooManyTags_Returns400()
+    {
+        var badRoom = await PostTopicAsync(new { authorName = "alice", roomId = 999, title = "t", body = "b" });
+        Assert.Equal(HttpStatusCode.BadRequest, badRoom.StatusCode);
+        AssertFieldError(await Json(badRoom), "RoomId");
+
+        var tooManyTags = await PostTopicAsync(new
+        {
+            authorName = "alice",
+            roomId = 1,
+            title = "t",
+            body = "b",
+            tags = new[] { "a", "b", "c", "d", "e", "f" },
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, tooManyTags.StatusCode);
+        AssertFieldError(await Json(tooManyTags), "Tags");
+    }
+
     private async Task AddCommentsAsync(int topicId, int count)
     {
         using var scope = factory.Services.CreateScope();

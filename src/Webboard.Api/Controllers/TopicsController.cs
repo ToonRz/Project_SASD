@@ -9,7 +9,11 @@ namespace Webboard.Api.Controllers;
 public class TopicsController(TopicService topics) : ControllerBase
 {
     [HttpGet]
-    public async Task<IReadOnlyList<TopicSummaryDto>> List() => await topics.ListAsync();
+    public async Task<IReadOnlyList<TopicSummaryDto>> List(
+        [FromQuery] int? roomId = null,
+        [FromQuery] string? tag = null,
+        [FromQuery] string? q = null) =>
+        await topics.ListAsync(roomId, tag, q);
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<TopicDetailDto>> Get(int id)
@@ -21,7 +25,12 @@ public class TopicsController(TopicService topics) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<TopicSummaryDto>> Create(CreateTopicRequest request)
     {
-        var topic = await topics.CreateAsync(request);
-        return Created($"/api/topics/{topic.Id}", topic);
+        var (topic, errors) = await topics.CreateAsync(request);
+        if (errors is not null)
+        {
+            return ValidationProblem(new ValidationProblemDetails(errors));
+        }
+
+        return Created($"/api/topics/{topic!.Id}", topic);
     }
 }
