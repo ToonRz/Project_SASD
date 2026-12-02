@@ -215,21 +215,24 @@ svg.i { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none;
 .welcome p { margin: 10px 0 18px; color: color-mix(in srgb, var(--hero-ink) 70%, transparent); max-width: 44ch; font-size: 14.5px; }
 .welcome .acts { display: flex; gap: 10px; flex-wrap: wrap; }
 
-.c-banner { margin-bottom: 20px; }
-.c-cover { position: relative; height: 104px; border-radius: 24px; background: var(--rc); overflow: hidden; }
+.c-banner { margin-bottom: 24px; }
+.c-cover { position: relative; z-index: 1; height: 108px; border-radius: 24px; background: var(--rc); overflow: hidden; }
 .sticker {
   position: absolute; right: 18px; top: 16px; padding: 6px 12px; border-radius: 10px;
   background: var(--esp); color: var(--cream); font: 700 13px var(--f-display); transform: rotate(-4deg);
 }
-.c-head { display: flex; align-items: flex-end; gap: 14px; padding: 0 16px; margin-top: -32px; flex-wrap: wrap; }
+.c-head {
+  position: relative; z-index: 2; display: flex; align-items: flex-start; gap: 16px;
+  padding: 0 18px; margin-top: -38px; flex-wrap: wrap;
+}
 .c-icon {
-  width: 76px; height: 76px; border-radius: 26px; background: var(--esp); border: 5px solid var(--page);
+  width: 80px; height: 80px; border-radius: 26px; background: var(--esp); border: 5px solid var(--page);
   display: grid; place-items: center; flex: none;
 }
-.c-head > div { min-width: 0; }
-.c-head h1 { font: 700 28px/1.15 var(--f-display); }
+.c-head > div { min-width: 0; padding-top: 46px; }
+.c-head h1 { font: 700 28px/1.2 var(--f-display); }
 .c-head p { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-3); }
-.c-head .btn { margin-left: auto; }
+.c-head .btn { margin-left: auto; margin-top: 48px; }
 
 .plain-head { padding: 4px 2px 16px; }
 .plain-head h1 { font: 700 clamp(24px, 3vw, 34px)/1.2 var(--f-display); }
