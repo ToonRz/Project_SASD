@@ -6,7 +6,7 @@
 
 | Layer | Technology |
 | --- | --- |
-| Presentation Layer | ยังไม่กำหนด (เลือกได้อิสระ) — ดู [docs/TECHSTACK.md](docs/TECHSTACK.md) |
+| Presentation Layer | React + Vite + TypeScript (`src/webboard-web/`) |
 | Domain Layer | ASP.NET Core (REST API) |
 | Data Access Layer | Entity Framework Core |
 | Database | PostgreSQL |
@@ -17,7 +17,7 @@
 - เขียนความเห็น (comment) ได้
 - ไม่มีระบบสมาชิก: ผู้ใช้พิมพ์ชื่อ (username) เองตอนตั้งกระทู้หรือเขียนความเห็น ([เหตุผล](docs/architecture/decisions/ADR-username-identity.md))
 
-ส่วนเสริม (ถ้ามีเวลา): comment ย่อยใน comment, tag ให้กระทู้, แยกห้อง (room)
+ส่วนเสริมที่ทำแล้ว: ตอบกลับ comment (reply ซ้อนกัน), tag ให้กระทู้ (สูงสุด 5 อัน), แยกห้อง (room — มี 6 ห้องตั้งต้น), ค้นหากระทู้จากคำใน title/body
 
 ## Quick start
 
@@ -32,7 +32,7 @@ dotnet run --project src/Webboard.Api     # Development: Swagger UI ที่ /s
 
 ### หน้าเว็บ (React + Vite, `src/webboard-web/`)
 
-ต้องมี Node.js ≥ 20 (`.nvmrc`) — เลือกเทคโนโลยีใน [ADR-presentation-technology](docs/architecture/decisions/ADR-presentation-technology.md)
+ต้องมี Node.js ≥ 20 (`src/webboard-web/.nvmrc` ใช้ 24) — เลือกเทคโนโลยีใน [ADR-presentation-technology](docs/architecture/decisions/ADR-presentation-technology.md)
 
 ```sh
 dotnet run --project src/Webboard.Api        # terminal 1
@@ -50,7 +50,10 @@ cp .env.example .env                      # แล้วแก้ POSTGRES_PASSW
 docker compose up -d db
 dotnet user-secrets set ConnectionStrings:Webboard "Host=localhost;Port=5432;Database=webboard;Username=webboard;Password=<POSTGRES_PASSWORD>" --project src/Webboard.Api
 dotnet user-secrets set ConnectionStrings:WebboardTest "Host=localhost;Port=5432;Database=webboard_test;Username=webboard;Password=<POSTGRES_PASSWORD>" --project tests/Webboard.Api.Tests
+dotnet ef database update --project src/Webboard.DataAccess --startup-project src/Webboard.Api   # สร้างตารางและห้องตั้งต้น
 ```
+
+- API ไม่ migrate ฐานข้อมูลเองตอนเริ่ม — clone ใหม่หรือ pull แล้วมี migration ใหม่ ต้องรัน `dotnet ef database update` ก่อน ไม่งั้นเรียก API แล้ว error
 
 - ถ้าพอร์ต 5432 ถูกใช้อยู่ (เช่นมี PostgreSQL ติดตั้งในเครื่อง) ให้ตั้ง `POSTGRES_PORT=5433` ใน `.env` และใช้ `Port=5433` ใน connection string
 - script ใน `docker/initdb/` รันเฉพาะตอนสร้าง volume ครั้งแรก — ถ้ามี volume `pgdata` อยู่แล้วให้รัน `docker compose exec db createdb -U webboard webboard_test` เอง
@@ -63,7 +66,7 @@ dotnet user-secrets set ConnectionStrings:WebboardTest "Host=localhost;Port=5432
 | ระบบต้องทำอะไร / ขอบเขต / requirement | [docs/SPECREQUIREMENT.md](docs/SPECREQUIREMENT.md) |
 | โครงสร้างระบบ / layer / data model / API | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | เทคโนโลยีและเวอร์ชันที่ใช้ | [docs/TECHSTACK.md](docs/TECHSTACK.md) |
-| ศัพท์ของโดเมน (Topic, Comment, Room …) | [CONTEXT.md](CONTEXT.md) |
+| ศัพท์ของโดเมน (Topic, Comment, Reply, Tag, Room) | [CONTEXT.md](CONTEXT.md) |
 | Branch / commit / PR | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | สมาชิกทีม | [CONTRIBUTORS.md](CONTRIBUTORS.md) |
 | งานที่ยังเปิดอยู่ / ลำดับงาน / ใครทำ | [task-plans/to-do/](task-plans/to-do/README.md) |
