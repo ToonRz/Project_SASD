@@ -26,6 +26,11 @@ app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<WebboardDbContext>();
+    await db.Database.MigrateAsync();
+    await SampleDataSeeder.SeedAsync(db);
+
     app.MapOpenApi();
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Webboard API v1"));
 }
