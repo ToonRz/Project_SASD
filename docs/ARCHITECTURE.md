@@ -157,13 +157,13 @@ Base path: `/api` · รูปแบบ JSON แบบ camelCase · Swagger UI �
 | `GET` | `/api/topics` | — | FR-TOPIC-002 | `200` รายการ `TopicSummaryDto` (ใหม่ → เก่า) |
 | `GET` | `/api/topics?roomId={id}` | — | FR-ROOM-003 | `200` เฉพาะ Topic ใน Room นั้น |
 | `GET` | `/api/topics?tag={name}` | — | FR-TAG-002 | `200` เฉพาะ Topic ที่มี Tag นั้น (ชื่อ normalize แบบเดียวกับตอนเก็บ) |
-| `GET` | `/api/topics?q={text}` | — | — | `200` ค้นคำใน Title หรือ Body (ไม่สนตัวพิมพ์, `ILIKE`) |
-| `POST` | `/api/topics` | `{ authorName, title, body, roomId?, tags? }` | FR-TOPIC-001, FR-ROOM-002, FR-TAG-001 | `201` Topic ที่สร้าง · `400` ถ้า input ผิด, Room ไม่มี, Tag เกิน 5 หรือยาวเกิน 30 |
+| `GET` | `/api/topics?q={text}` | — | FR-SEARCH-001 | `200` ค้นคำใน Title หรือ Body (ไม่สนตัวพิมพ์, `ILIKE`) |
+| `POST` | `/api/topics` | `{ authorName, title, body, roomId?, tags? }` | FR-TOPIC-001, FR-ROOM-002, FR-TAG-001, FR-TAG-004 | `201` Topic ที่สร้าง · `400` ถ้า input ผิด, Room ไม่มี, Tag เกิน 5 หรือยาวเกิน 30 |
 | `GET` | `/api/topics/{id}` | — | FR-TOPIC-003 | `200` `TopicDetailDto` (Topic + Tags + Comments ทั้งหมดแบบแบน เรียงตามเวลา) · `404` |
 | `POST` | `/api/topics/{id}/comments` | `{ authorName, body }` | FR-COMMENT-001 | `201` Comment · `400` · `404` |
 | `POST` | `/api/topics/{id}/comments` | `{ authorName, body, parentCommentId }` | FR-REPLY-001 | `201` · `400` ถ้าแม่อยู่คนละ Topic |
 | `GET` | `/api/rooms` | — | FR-ROOM-001 | `200` รายการ `RoomDto` (ชื่อ, คำอธิบาย, สี, ไอคอน, sticker, จำนวน Topic) |
-| `GET` | `/api/tags` | — | — | `200` รายการ `TagDto` (ชื่อ, จำนวน Topic) |
+| `GET` | `/api/tags` | — | FR-TAG-003 | `200` รายการ `TagDto` (ชื่อ, จำนวน Topic) |
 
 query `roomId`, `tag`, `q` ของ `GET /api/topics` ใช้ร่วมกันได้ · Comments ใน `TopicDetailDto` ส่งมาแบบแบนพร้อม `parentCommentId` — UI ประกอบเป็นต้นไม้เอง
 
