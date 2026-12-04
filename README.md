@@ -21,6 +21,12 @@
 
 ## Quick start
 
+ทางลัด (ต้องมี .NET 10, Node ≥ 20 และ Docker เปิดอยู่): `make dev` = `make docker-up` (สร้าง `.env` ถ้ายังไม่มี แล้วรอ Postgres พร้อม) → `make api` + `make ui` รันคู่กัน, Ctrl+C หยุดทั้งคู่
+
+- `make api` สร้าง connection string จาก `.env` เอง (ทับค่าใน user-secrets) จึงไม่ต้องตั้ง user-secrets
+- อยากใช้รหัสอื่น: แก้ `POSTGRES_PASSWORD` ใน `.env` ก่อน `make docker-up` ครั้งแรก — ถ้ามี volume แล้วต้อง `docker compose down -v` ก่อน (ข้อมูลหาย)
+- ถ้าเครื่องมี PostgreSQL ใช้พอร์ต 5432 อยู่ ให้ตั้ง `POSTGRES_PORT=5433` ใน `.env`
+
 ต้องมี .NET SDK 10 (ปักเวอร์ชันไว้ใน `global.json`)
 
 ```sh
