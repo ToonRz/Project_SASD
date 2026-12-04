@@ -38,6 +38,17 @@
 - **Node.js ≥ 20** (`src/webboard-web/.nvmrc` ใช้ 24)
 - **Docker Desktop** (สำหรับรัน PostgreSQL 17)
 
+### ทางลัด: `make dev` (แทนขั้นตอนที่ 1–4)
+
+```sh
+make dev        # = make docker-up → make api + make ui รันคู่กัน, Ctrl+C หยุดทั้งคู่
+```
+
+- `make docker-up` สร้าง `.env` จาก `.env.example` ถ้ายังไม่มี แล้วรอจน Postgres พร้อม
+- `make api` สร้าง connection string จาก `.env` เอง (ทับค่าใน user-secrets) จึงไม่ต้องตั้ง user-secrets — รัน migration ก่อนเปิด API
+- `make ui` รัน `npm ci` เฉพาะเมื่อ `package-lock.json` เปลี่ยน แล้วเปิด Vite
+- อยากใช้รหัสอื่น: แก้ `POSTGRES_PASSWORD` ใน `.env` ก่อน `make docker-up` ครั้งแรก — ถ้ามี volume แล้วต้อง `docker compose down -v` ก่อน (ข้อมูลหาย)
+
 ### ขั้นตอนที่ 1: เตรียมฐานข้อมูล PostgreSQL (Docker)
 
 ```sh
