@@ -165,3 +165,4 @@ Project_SASD/
 | Design spec ต่อฟีเจอร์ | [task-plans/spec/](task-plans/spec/) |
 | เหตุผลของการตัดสินใจเชิงสถาปัตยกรรม | [docs/architecture/decisions/](docs/architecture/decisions/) |
 | Mock แบบคลิกได้ ดูว่า request วิ่งผ่าน 3 layer อย่างไร | [docs/mockups/webboard-layers.html](docs/mockups/webboard-layers.html) (เปิดในเบราว์เซอร์ได้เลย) |
+| สไลด์นำเสนอ (Canva) | [canva.link/94hn9v03qf3f0qk](https://canva.link/94hn9v03qf3f0qk) |
