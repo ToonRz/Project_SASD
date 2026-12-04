@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project_SASD — เจาะลึกโค้ด 3 ส่วน (Domain / Data Access / Database)</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --ink: #1e120d;
+  --ink-2: #4a382d;
+  --ink-3: #756458;
+  --line: #e2d5c3;
+  --side: #f7f1e7;
+  --hero: #1e120d;
+  --hero-ink: #f6efe3;
+  --honey: #e6c995;
+  --caramel: #c88d55;
+  --code-bg: #f6f2eb;
+  --get-bg: #e3f2fd; --get-ink: #1565c0;
+  --post-bg: #e8f5e9; --post-ink: #2e7d32;
+  --err-bg: #fbe9e7; --err-ink: #c62828;
+  --f-sans: "IBM Plex Sans Thai", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", Consolas, ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 28px 34px; background: var(--bg); color: var(--ink);
+  font: 400 13.5px/1.65 var(--f-sans); max-width: 1020px; margin-inline: auto;
+}
+code {
+  font-family: var(--f-mono); font-size: .88em; background: var(--code-bg);
+  padding: 1.5px 5px; border-radius: 5px; color: #3a2216;
+}
+pre {
+  margin: 8px 0 12px; padding: 11px 14px; border-radius: 10px; background: #1e1511; color: #f4eadb;
+  font: 400 12px/1.55 var(--f-mono); overflow-x: auto; white-space: pre-wrap; word-break: break-word;
+}
+pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+.cover {
+  background: var(--hero); color: var(--hero-ink); border-radius: 18px; padding: 24px 26px; margin-bottom: 22px;
+}
+.cover h1 { margin: 0 0 6px; font-size: 24px; line-height: 1.25; }
+.cover p { margin: 0 0 14px; font-size: 13.5px; color: #dacbb6; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: rgba(255,255,255,.12); color: var(--honey);
+}
+
+.flow {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0 22px;
+}
+.flow-step {
+  border: 1px solid var(--line); border-top: 4px solid var(--caramel); border-radius: 12px;
+  padding: 10px 12px; background: var(--side); text-align: center;
+}
+.flow-step b { display: block; font-size: 13px; margin-bottom: 3px; }
+.flow-step span { font-size: 11.8px; color: var(--ink-2); }
+
+h2.part {
+  margin: 26px 0 12px; padding: 9px 14px; border-radius: 12px;
+  background: var(--hero); color: var(--hero-ink); font-size: 16.5px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+h2.part small { font-size: 12px; font-weight: 500; color: var(--honey); font-family: var(--f-mono); }
+h3 { margin: 16px 0 8px; font-size: 14.8px; color: var(--ink); border-bottom: 1.5px solid var(--line); padding-bottom: 4px; }
+p { margin: 6px 0; }
+ul { margin: 6px 0 10px; padding-left: 20px; }
+li { margin-bottom: 3px; }
+
+table {
+  width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 12.8px;
+  border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+}
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--side); font-weight: 700; font-size: 12.2px; }
+tr:last-child td { border-bottom: 0; }
+
+.endpoint {
+  border: 1px solid var(--line); border-radius: 14px; padding: 13px 15px; margin-bottom: 14px;
+  background: #fffdf9; break-inside: avoid;
+}
+.ep-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.method {
+  display: inline-block; padding: 2px 9px; border-radius: 6px; font: 700 11.5px var(--f-mono);
+}
+.m-get { background: var(--get-bg); color: var(--get-ink); }
+.m-post { background: var(--post-bg); color: var(--post-ink); }
+.ep-url { font: 700 13.5px var(--f-mono); color: var(--ink); }
+.ep-ui { margin-left: auto; font-size: 11.8px; padding: 2px 9px; border-radius: 999px; background: var(--side); color: var(--ink-2); font-weight: 600; }
+.ep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.ep-box { background: var(--side); border-radius: 10px; padding: 9px 11px; font-size: 12.4px; }
+.ep-box b { display: block; margin-bottom: 4px; font-size: 12px; color: var(--ink); }
+
+.note {
+  background: var(--side); border-left: 4px solid var(--caramel); border-radius: 8px;
+  padding: 10px 13px; margin: 10px 0 14px; font-size: 12.8px; break-inside: avoid;
+}
+
+.page-break { page-break-before: always; break-before: page; }
+
+@media print {
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { padding: 0; max-width: none; font-size: 12px; }
+  .endpoint, .note, .flow, table tr { break-inside: avoid; }
+  h2.part, h3 { break-after: avoid; }
+}
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>เจาะลึกโค้ด 3 ส่วนหลัก — Project_SASD (Webboard App)</h1>
+  <p>เอกสารอธิบายการทำงานระดับฟังก์ชันและการยิง REST API แยกตาม 3 ชั้นหลังบ้าน: <strong>1. Domain Layer</strong>, <strong>2. Data Access Layer</strong> และ <strong>3. Database (PostgreSQL)</strong></p>
+  <div class="chips">
+    <span class="chip">ASP.NET Core (.NET 10) REST API</span>
+    <span class="chip">Entity Framework Core 10</span>
+    <span class="chip">PostgreSQL 17 + Npgsql</span>
+    <span class="chip">6 REST Endpoints · 5 Tables</span>
+  </div>
+</div>
+
+<div class="flow">
+  <div class="flow-step"><b>1. HTTP Request</b><span>Client / Swagger / React ยิง <code>/api/...</code></span></div>
+  <div class="flow-step"><b>2. Domain Layer</b><span><code>Controllers</code> → <code>Services</code> ตรวจกฎและประมวลผล</span></div>
+  <div class="flow-step"><b>3. Data Access Layer</b><span><code>WebboardDbContext</code> แปลง LINQ เป็น SQL</span></div>
+  <div class="flow-step"><b>4. Database</b><span>PostgreSQL 17 เก็บตารางจริงแบบ <code>snake_case</code></span></div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- PART 1: DOMAIN LAYER -->
+<!-- ===================================================================== -->
+<h2 class="part"><span>ส่วนที่ 1: Domain Layer (ASP.NET Core REST API)</span><small>src/Webboard.Api/</small></h2>
+
+<p>Domain Layer รับผิดชอบทั้งหมดด้าน <strong>HTTP Routing, Input Validation, Business Rules และการแปลงผลลัพธ์เป็น DTO</strong> โดยแยกหน้าที่ชัดเจน: <code>Controllers</code> รับ-ส่ง HTTP เท่านั้น และเรียก <code>Services</code> ซึ่งถือสิทธิ์เข้าถึง <code>WebboardDbContext</code></p>
+
+<h3>1.1 จุดเริ่มต้นระบบและการลงทะเบียนบริการ (<code>Program.cs</code>)</h3>
+<table>
+  <thead><tr><th style="width:32%">คำสั่งใน <code>Program.cs</code></th><th>หน้าที่การทำงาน</th></tr></thead>
+  <tbody>
+    <tr><td><code>AddControllers()</code> &amp; <code>AddProblemDetails()</code></td><td>เปิดใช้งาน Controller และแปลง Error (400/404/500) เป็นมาตรฐาน RFC 9457 (<code>application/problem+json</code>)</td></tr>
+    <tr><td><code>AddSingleton(TimeProvider.System)</code></td><td>ฉีดตัวอ่านเวลา UTC เพื่อให้ Unit/Integration Test สามารถควบคุมเวลาได้</td></tr>
+    <tr><td><code>AddScoped&lt;RoomService&gt;()</code>, <code>TagService</code>, <code>TopicService</code>, <code>CommentService</code></td><td>ลงทะเบียน Service ทั้ง 4 ตัวแบบ Scoped (สร้างใหม่ต่อ 1 HTTP Request)</td></tr>
+    <tr><td><code>AddDbContext&lt;WebboardDbContext&gt;(...)</code></td><td>อ่าน Connection String <code>ConnectionStrings:Webboard</code> จาก <code>user-secrets</code> และตั้งค่า <code>UseNpgsql(cs).UseSnakeCaseNamingConvention()</code></td></tr>
+    <tr><td><code>if (app.Environment.IsDevelopment())</code></td><td>รัน <code>db.Database.MigrateAsync()</code> + <code>SampleDataSeeder.SeedAsync(db)</code> อัตโนมัติ และเปิด OpenAPI (<code>/openapi/v1.json</code>) + Swagger UI (<code>/swagger</code>)</td></tr>
+  </tbody>
+</table>
+
+<h3>1.2 เจาะลึกการยิง REST API ทั้ง 6 จุด และฟังก์ชันที่ทำงานเบื้องหลัง</h3>
+
+<!-- Endpoint 1 -->
+<div class="endpoint">
+  <div class="ep-head">
+    <span class="method m-get">GET</span>
+    <span class="ep-url">/api/rooms</span>
+    <span class="ep-ui">Sidebar / Room Screen / New Topic Screen</span>
+  </div>
+  <p><strong>Controller:</strong> <code>RoomsController.List()</code> → <strong>Service:</strong> <code>RoomService.ListAsync()</code></p>
+  <p><strong>การทำงานของฟังก์ชัน:</strong> Query <code>db.Rooms.AsNoTracking()</code> เรียงตาม <code>r.Id</code> (1→6) แล้วโปรเจกต์เป็น <code>RoomDto</code> พร้อมนับจำนวนกระทู้ในแต่ละห้องด้วย <code>r.Topics.Count</code> (EF Core แปลงเป็น SQL <code>COUNT</code> subquery)</p>
+  <div class="ep-grid">
+    <div class="ep-box"><b>Request</b><code>GET http://localhost:5001/api/rooms</code></div>
+    <div class="ep-box"><b>Response (200 OK)</b><code>[{"id":1,"name":"ทั่วไป","color":"caramel","icon":"i-chat","sticker":"คุยเล่นได้","topicCount":1}, ...]</code></div>
+  </div>
+</div>
+
+<!-- Endpoint 2 -->
+<div class="endpoint">
+  <div class="ep-head">
+    <span class="method m-get">GET</span>
+    <span class="ep-url">/api/tags</span>
+    <span class="ep-ui">Sidebar / Right Rail (Popular Tags)</span>
+  </div>
+  <p><strong>Controller:</strong> <code>TagsController.List()</code> → <strong>Service:</strong> <code>TagService.ListAsync()</code></p>
+  <p><strong>การทำงานของฟังก์ชัน:</strong> Query <code>db.Tags.AsNoTracking()</code> กรองเฉพาะแท็กที่มีกระทู้ใช้อยู่ (<code>TopicTags.Count &gt; 0</code>) เรียงจากจำนวนกระทู้มาก→น้อย แล้วเรียงตามชื่อแท็ก A→Z คืนเป็น <code>IReadOnlyList&lt;TagDto&gt;</code></p>
+  <div class="ep-grid">
+    <div class="ep-box"><b>Request</b><code>GET http://localhost:5001/api/tags</code></div>
+    <div class="ep-box"><b>Response (200 OK)</b><code>[{"name":"dotnet","topicCount":2},{"name":"ef-core","topicCount":1}]</code></div>
+  </div>
+</div>
+
+<!-- Endpoint 3 -->
+<div class="endpoint">
+  <div class="ep-head">
+    <span class="method m-get">GET</span>
+    <span class="ep-url">/api/topics?roomId={int}&amp;tag={string}&amp;q={string}</span>
+    <span class="ep-ui">Home / Room / Tag / Search Screen</span>
+  </div>
+  <p><strong>Controller:</strong> <code>TopicsController.List(roomId, tag, q)</code> → <strong>Service:</strong> <code>TopicService.ListAsync(roomId, tag, q)</code></p>
+  <p><strong>การทำงานของฟังก์ชัน:</strong></p>
+  <ul>
+    <li>สร้าง <code>IQueryable</code> บน <code>db.Topics.AsNoTracking()</code> แล้วต่อเงื่อนไขทีละตัวตาม Query String ที่ส่งมา:</li>
+    <li>ถ้ามี <code>roomId</code> → กรอง <code>t.RoomId == roomId</code></li>
+    <li>ถ้ามี <code>tag</code> → เรียก <code>NormalizeTag(tag)</code> แล้วกรอง <code>t.TopicTags.Any(tt =&gt; tt.Tag.Name == normalized)</code></li>
+    <li>ถ้ามี <code>q</code> → ค้นหาแบบไม่สนตัวพิมพ์เล็ก-ใหญ่ใน PostgreSQL ด้วย <code>EF.Functions.ILike(t.Title, "%q%") || EF.Functions.ILike(t.Body, "%q%")</code></li>
+    <li>เรียงกระทู้ใหม่สุดก่อน (<code>OrderByDescending(CreatedAt).ThenByDescending(Id)</code>) แล้วเรียก <code>MakeExcerpt(body)</code> ตัดข้อความย่อไม่เกิน 220 ตัวอักษร คืนเป็น <code>TopicSummaryDto[]</code></li>
+  </ul>
+  <div class="ep-grid">
+    <div class="ep-box"><b>Request ตัวอย่าง</b><code>GET /api/topics?roomId=3&amp;tag=dotnet&amp;q=EF</code></div>
+    <div class="ep-box"><b>Response (200 OK)</b><code>[{"id":1,"roomId":3,"roomName":"เทคโนโลยี","title":"...","bodyExcerpt":"...","authorName":"ต้นข้าว","commentCount":5,"tags":["dotnet","ef-core"]}]</code></div>
+  </div>
+</div>
+
+<!-- Endpoint 4 -->
+<div class="endpoint">
+  <div class="ep-head">
+    <span class="method m-get">GET</span>
+    <span class="ep-url">/api/topics/{id}</span>
+    <span class="ep-ui">Topic Detail Screen</span>
+  </div>
+  <p><strong>Controller:</strong> <code>TopicsController.Get(int id)</code> → <strong>Service:</strong> <code>TopicService.GetAsync(int id)</code></p>
+  <p><strong>การทำงานของฟังก์ชัน:</strong> ค้นหากระทู้ด้วย <code>Where(t =&gt; t.Id == id)</code> พร้อมดึงข้อมูลห้อง, รายชื่อแท็ก และ <code>Comments</code> ทั้งหมดของกระทู้เรียงจาก <strong>เก่าไปใหม่</strong> (<code>OrderBy(CreatedAt).ThenBy(Id)</code>) คืน <code>TopicDetailDto</code> หากไม่พบคืน <code>null</code> → Controller ตอบ <strong>404 Not Found</strong> (<code>ProblemDetails</code>)</p>
+  <div class="ep-grid">
+    <div class="ep-box"><b>Request</b><code>GET /api/topics/1</code></div>
+    <div class="ep-box"><b>Status Codes</b><code>200 OK</code> (TopicDetailDto + comments[]) · <code>404 Not Found</code> (Topic not found.)</div>
+  </div>
+</div>
+
+<!-- Endpoint 5 -->
+<div class="endpoint">
+  <div class="ep-head">
+    <span class="method m-post">POST</span>
+    <span class="ep-url">/api/topics</span>
+    <span class="ep-ui">New Topic Screen</span>
+  </div>
+  <p><strong>Controller:</strong> <code>TopicsController.Create(CreateTopicRequest)</code> → <strong>Service:</strong> <code>TopicService.CreateAsync(request)</code></p>
+  <p><strong>การทำงานของฟังก์ชัน &amp; กฎ Validation:</strong></p>
+  <ul>
+    <li><strong>DataAnnotations อัตโนมัติ:</strong> <code>AuthorName</code> (Required, ≤30), <code>Title</code> (Required, ≤200), <code>Body</code> (Required)</li>
+    <li><strong>ตรวจห้อง:</strong> เช็ก <code>db.Rooms</code> ว่ามี <code>RoomId</code> จริงไหม (ถ้าไม่ส่งมาใช้ค่าเริ่มต้น <code>1</code>; ถ้าไม่มีคืน error <code>RoomId</code>)</li>
+    <li><strong>Normalize &amp; ตรวจแท็ก:</strong> ใช้ <code>NormalizeTag()</code> ตัดช่องว่าง, ลบ <code>#</code> นำหน้า, แปลงช่องว่างเป็น <code>-</code>, พิมพ์เล็ก และตัดซ้ำ (<code>Distinct</code>) จากนั้นตรวจว่าไม่เกิน <strong>5 แท็ก</strong> และแต่ละแท็กยาวไม่เกิน <strong>30 ตัวอักษร</strong></li>
+    <li><strong>บันทึกฐานข้อมูล:</strong> หาแท็กที่มีอยู่แล้วใน <code>db.Tags</code> ถ้ายังไม่มีสร้าง <code>Tag</code> ใหม่ ผูกผ่าน <code>TopicTag</code> ตั้งเวลา <code>time.GetUtcNow().UtcDateTime</code> แล้ว <code>SaveChangesAsync()</code> → ตอบ <strong>201 Created</strong> พร้อม Header <code>Location: /api/topics/{id}</code></li>
+  </ul>
+  <div class="ep-grid">
+    <div class="ep-box"><b>Request Body (JSON)</b><code>{"authorName":"ต้นข้าว","roomId":3,"title":"EF Core tips","body":"...","tags":["#EF Core","DotNet"]}</code></div>
+    <div class="ep-box"><b>Status Codes</b><code>201 Created</code> (+ Location Header) · <code>400 Bad Request</code> (ValidationProblem)</div>
+  </div>
+</div>
+
+<!-- Endpoint 6 -->
+<div class="endpoint">
+  <div class="ep-head">
+    <span class="method m-post">POST</span>
+    <span class="ep-url">/api/topics/{topicId}/comments</span>
+    <span class="ep-ui">Topic Detail Screen (Comment &amp; Reply)</span>
+  </div>
+  <p><strong>Controller:</strong> <code>CommentsController.Create(topicId, CreateCommentRequest)</code> → <strong>Service:</strong> <code>CommentService.CreateAsync(topicId, request)</code></p>
+  <p><strong>การทำงานของฟังก์ชัน &amp; กฎ Validation:</strong></p>
+  <ul>
+    <li><strong>ตรวจกระทู้:</strong> เช็ก <code>db.Topics.AnyAsync(t =&gt; t.Id == topicId)</code> ถ้าไม่พบ → คืน <strong>404 Not Found</strong></li>
+    <li><strong>ตรวจ Reply:</strong> ถ้าส่ง <code>ParentCommentId</code> มา จะตรวจ <code>db.Comments.AnyAsync(c =&gt; c.Id == parentId &amp;&amp; c.TopicId == topicId)</code> เพื่อป้องกันการตอบกลับข้ามกระทู้หรือชี้ไป ID ที่ไม่มีจริง → ถ้าผิดคืน <strong>400 Bad Request</strong> (ฟิลด์ <code>ParentCommentId</code>)</li>
+    <li><strong>บันทึก:</strong> ตัดช่องว่างหัว-ท้าย <code>AuthorName</code> และ <code>Body</code>, ใส่เวลา UTC, บันทึก <code>Comment</code> แล้วคืน <strong>201 Created</strong></li>
+  </ul>
+  <div class="ep-grid">
+    <div class="ep-box"><b>Request Body (Comment หลัก / Reply)</b><code>{"authorName":"ภูมิ","body":"เห็นด้วยครับ","parentCommentId":1}</code> *(หลักไม่ต้องส่ง <code>parentCommentId</code>)*</div>
+    <div class="ep-box"><b>Status Codes</b><code>201 Created</code> (CommentDto) · <code>400 Bad Request</code> · <code>404 Not Found</code></div>
+  </div>
+</div>
+
+<h3>1.3 สรุป DTOs (<code>src/Webboard.Api/Dtos/</code>)</h3>
+<p>ทุก Controller คืนค่าเป็น C# <code>record</code> DTO เท่านั้น ไม่คืน EF Entity โดยตรง เพื่อกัน Circular Reference และควบคุมโครงสร้าง JSON:</p>
+<table>
+  <thead><tr><th style="width:28%">ไฟล์ DTO</th><th>Record และฟิลด์หลัก</th></tr></thead>
+  <tbody>
+    <tr><td><code>RoomDto.cs</code></td><td><code>RoomDto(Id, Name, Description, Color, Icon, Sticker, TopicCount)</code></td></tr>
+    <tr><td><code>TagDto.cs</code></td><td><code>TagDto(Name, TopicCount)</code></td></tr>
+    <tr><td><code>TopicDtos.cs</code></td><td><code>TopicSummaryDto</code> (ใช้ในฟีด), <code>TopicDetailDto</code> (ใช้หน้าอ่านกระทู้ รวม <code>Comments[]</code>), <code>CreateTopicRequest</code></td></tr>
+    <tr><td><code>CommentDto.cs</code></td><td><code>CommentDto(Id, TopicId, ParentCommentId, AuthorName, Body, CreatedAt)</code></td></tr>
+    <tr><td><code>CreateCommentRequest.cs</code></td><td><code>CreateCommentRequest(AuthorName, Body, ParentCommentId = null)</code></td></tr>
+  </tbody>
+</table>
+
+<!-- ===================================================================== -->
+<!-- PART 2: DATA ACCESS LAYER -->
+<!-- ===================================================================== -->
+<h2 class="part page-break"><span>ส่วนที่ 2: Data Access Layer (Entity Framework Core 10)</span><small>src/Webboard.DataAccess/</small></h2>
+
+<p>Data Access Layer เป็น Class Library แยกเดี่ยว (<code>Webboard.DataAccess.csproj</code>) ไม่มี Business Rule และไม่รู้จัก <code>Webboard.Api</code> ทำหน้าที่แมปคลาส C# กับตาราง PostgreSQL และจัดการ Schema ผ่าน EF Core Migrations</p>
+
+<h3>2.1 <code>WebboardDbContext.cs</code> — ศูนย์กลางการเข้าถึงข้อมูล</h3>
+<pre><code>public class WebboardDbContext(DbContextOptions&lt;WebboardDbContext&gt; options) : DbContext(options)
+{
+    public DbSet&lt;Room&gt; Rooms =&gt; Set&lt;Room&gt;();
+    public DbSet&lt;Topic&gt; Topics =&gt; Set&lt;Topic&gt;();
+    public DbSet&lt;Tag&gt; Tags =&gt; Set&lt;Tag&gt;();
+    public DbSet&lt;TopicTag&gt; TopicTags =&gt; Set&lt;TopicTag&gt;();
+    public DbSet&lt;Comment&gt; Comments =&gt; Set&lt;Comment&gt;();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder) =&gt;
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(WebboardDbContext).Assembly);
+}</code></pre>
+<ul>
+  <li><strong><code>DbSet&lt;T&gt;</code> ทั้ง 5 ตัว:</strong> แทนตารางทั้ง 5 ในฐานข้อมูล ให้ Services ใช้เขียน LINQ Query แทนการเขียน Raw SQL</li>
+  <li><strong><code>ApplyConfigurationsFromAssembly</code>:</strong> สแกนและโหลดคลาส <code>IEntityTypeConfiguration&lt;T&gt;</code> ทั้งหมดในโฟลเดอร์ <code>Configurations/</code> อัตโนมัติ</li>
+</ul>
+
+<h3>2.2 Entities &amp; Fluent API Configurations (<code>Entities/</code> + <code>Configurations/</code>)</h3>
+<table>
+  <thead><tr><th style="width:18%">Entity</th><th style="width:30%">Properties &amp; Navigation</th><th>กฎใน <code>Configurations/*.cs</code></th></tr></thead>
+  <tbody>
+    <tr>
+      <td><code>Room</code></td>
+      <td><code>Id</code>, <code>Name</code>, <code>Description</code>, <code>Color</code>, <code>Icon</code>, <code>Sticker?</code>, <code>List&lt;Topic&gt; Topics</code></td>
+      <td><code>ToTable("room")</code>, MaxLength (50/200/20/30/50), <code>HasIndex(Name).IsUnique()</code> และ <strong><code>HasData(...)</code> Seed ห้อง 6 ห้อง (id 1–6)</strong></td>
+    </tr>
+    <tr>
+      <td><code>Topic</code></td>
+      <td><code>Id</code>, <code>RoomId</code> (=1), <code>Room</code>, <code>AuthorName</code>, <code>Title</code>, <code>Body</code>, <code>CreatedAt</code>, <code>Comments</code>, <code>TopicTags</code></td>
+      <td><code>ToTable("topic")</code>, <code>RoomId</code> Default=1, <code>Title</code> ≤200, <code>AuthorName</code> ≤30, <code>CreatedAt</code> เป็น <code>timestamptz</code>, FK→<code>Room</code> (<code>Restrict</code>), FK→<code>Comments</code> (<code>Cascade</code>), Index บน <code>CreatedAt</code> และ <code>RoomId</code></td>
+    </tr>
+    <tr>
+      <td><code>Tag</code></td>
+      <td><code>Id</code>, <code>Name</code>, <code>List&lt;TopicTag&gt; TopicTags</code></td>
+      <td><code>ToTable("tag")</code>, <code>Name</code> ≤30, <code>HasIndex(Name).IsUnique()</code> กันแท็กชื่อซ้ำ</td>
+    </tr>
+    <tr>
+      <td><code>TopicTag</code></td>
+      <td><code>TopicId</code>, <code>Topic</code>, <code>TagId</code>, <code>Tag</code></td>
+      <td><code>ToTable("topic_tag")</code>, Composite PK <code>(TopicId, TagId)</code>, FK ทั้งสองฝั่งตั้ง <code>OnDelete(Cascade)</code></td>
+    </tr>
+    <tr>
+      <td><code>Comment</code></td>
+      <td><code>Id</code>, <code>TopicId</code>, <code>Topic</code>, <code>AuthorName</code>, <code>ParentCommentId?</code>, <code>ParentComment?</code>, <code>Body</code>, <code>CreatedAt</code></td>
+      <td><code>ToTable("comment")</code>, <code>AuthorName</code> ≤30, <code>CreatedAt</code> เป็น <code>timestamptz</code>, Self-FK <code>ParentCommentId</code> (<code>Cascade</code>), Composite Index <code>(TopicId, CreatedAt)</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>2.3 <code>SampleDataSeeder.cs</code> — ฟังก์ชันเติมข้อมูลตัวอย่างอัตโนมัติ</h3>
+<ul>
+  <li><strong><code>SampleDataSeeder.SeedAsync(WebboardDbContext db)</code>:</strong> ทำงานเฉพาะตอนเปิดเซิร์ฟเวอร์ในโหมด <code>Development</code></li>
+  <li><strong>Idempotent Guard:</strong> บรรทัดแรกเช็ก <code>if (await db.Topics.AnyAsync()) return;</code> หากมีกระทู้อยู่แล้วจะไม่เติมซ้ำ</li>
+  <li><strong>Helper ภายใน:</strong>
+    <ul>
+      <li><code>GetOrCreateTag(name)</code> — แคช <code>Tag</code> ไม่ให้สร้างซ้ำในรอบเดียวกัน</li>
+      <li><code>CreateTopic(roomId, author, title, body, minutesAgo, tags)</code> — สร้าง 6 กระทู้ตัวอย่างกระจายครบทุกห้อง (id 1–6)</li>
+      <li><code>AddThreadAsync(topic, items)</code> — สร้างคอมเมนต์หลักและ Reply ซ้อนชั้น (จับคู่ <code>ParentKey</code> → <code>ParentCommentId</code>)</li>
+    </ul>
+  </li>
+</ul>
+
+<!-- ===================================================================== -->
+<!-- PART 3: DATABASE -->
+<!-- ===================================================================== -->
+<h2 class="part page-break"><span>ส่วนที่ 3: Database (PostgreSQL 17, Docker &amp; Migrations)</span><small>compose.yaml · Migrations/</small></h2>
+
+<h3>3.1 การรัน PostgreSQL ผ่าน Docker (<code>compose.yaml</code> &amp; <code>docker/initdb/</code>)</h3>
+<table>
+  <thead><tr><th style="width:32%">องค์ประกอบ</th><th>รายละเอียดการทำงาน</th></tr></thead>
+  <tbody>
+    <tr><td><code>image: postgres:17</code></td><td>รัน PostgreSQL เวอร์ชัน 17 เหมือนกันทุกเครื่องในทีม</td></tr>
+    <tr><td><code>POSTGRES_USER / DB / PASSWORD</code></td><td>สร้างผู้ใช้ <code>webboard</code> และฐานข้อมูลหลัก <code>webboard</code> อัตโนมัติ (รหัสผ่านอ่านจากไฟล์ <code>.env</code> ที่ไม่ commit)</td></tr>
+    <tr><td><code>ports: "${POSTGRES_PORT:-5432}:5432"</code></td><td>แมปพอร์ตเครื่องออก Docker (บนเครื่องนี้ตั้ง <code>POSTGRES_PORT=5433</code> ใน <code>.env</code> เพื่อไม่ชนกับ PostgreSQL เดิมของเครื่อง)</td></tr>
+    <tr><td><code>volumes: pgdata</code></td><td>เก็บข้อมูลถาวร แม้สั่ง <code>docker compose stop</code> ข้อมูลกระทู้และคอมเมนต์ไม่หาย</td></tr>
+    <tr><td><code>docker/initdb/01-test-db.sql</code></td><td>รันคำสั่ง <code>CREATE DATABASE webboard_test;</code> อัตโนมัติตอนสร้าง volume ครั้งแรก เพื่อแยกฐานข้อมูลสำหรับรัน Integration Tests</td></tr>
+  </tbody>
+</table>
+
+<h3>3.2 ประวัติ EF Core Migrations (<code>src/Webboard.DataAccess/Migrations/</code>)</h3>
+<p>ทุกการเปลี่ยนโครงสร้างตารางทำผ่าน Migration เท่านั้น (ไม่แก้ตารางมือใน pgAdmin และไม่แก้ Migration เก่า) โดย EF Core บันทึกประวัติไว้ในตารางระบบ <code>__EFMigrationsHistory</code>:</p>
+<table>
+  <thead><tr><th style="width:8%">ลำดับ</th><th style="width:36%">ชื่อ Migration</th><th>คำสั่ง SQL หลักที่เกิดขึ้นใน PostgreSQL</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td><code>20261031070039_AddAppUser</code></td><td>สร้างตาราง <code>app_user</code> (โครงสร้างระยะแรก)</td></tr>
+    <tr><td>2</td><td><code>20261031073006_AddTopicAndComment</code></td><td>สร้างตาราง <code>topic</code> และ <code>comment</code></td></tr>
+    <tr><td>3</td><td><code>20261128145535_RemoveAuthUseAuthorName</code></td><td>เพิ่มคอลัมน์ <code>author_name</code> ใน <code>topic</code>/<code>comment</code>, คัดลอกชื่อเดิม, ลบ <code>user_id</code> และลบตาราง <code>app_user</code></td></tr>
+    <tr><td>4</td><td><code>20261202173936_AddRoomsAndTags</code></td><td>สร้างตาราง <code>room</code>, <code>tag</code>, <code>topic_tag</code>, Seed ห้อง 6 ห้อง, เพิ่ม <code>topic.room_id</code> (Default 1) พร้อม FK &amp; Index</td></tr>
+  </tbody>
+</table>
+
+<h3>3.3 โครงสร้างตารางจริงใน PostgreSQL (<code>snake_case</code>) และเหตุผลการออกแบบ</h3>
+<table>
+  <thead><tr><th style="width:16%">ตาราง</th><th style="width:38%">คอลัมน์จริง &amp; Constraints</th><th>เหตุผลสำคัญในการออกแบบ</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><code>room</code></td>
+      <td><code>id</code> (PK), <code>name</code> (UK, varchar 50), <code>description</code> (varchar 200), <code>color</code> (varchar 20), <code>icon</code> (varchar 30), <code>sticker</code> (varchar 50, NULL)</td>
+      <td><code>color</code> และ <code>icon</code> เก็บเป็นคีย์ของธีม/SVG ไม่เก็บ Hex หรือ URL ไฟล์; Seed 6 ห้องไว้ตั้งแต่ Migration</td>
+    </tr>
+    <tr>
+      <td><code>topic</code></td>
+      <td><code>id</code> (PK), <code>room_id</code> (FK→<code>room.id</code>, RESTRICT, Default 1, Index), <code>author_name</code> (varchar 30), <code>title</code> (varchar 200), <code>body</code> (text), <code>created_at</code> (<code>timestamptz</code>, Index)</td>
+      <td>ใช้ <code>RESTRICT</code> กันลบห้องที่ยังมีกระทู้; ใช้ <code>timestamptz</code> เก็บเวลา UTC เสมอ; <code>author_name</code> เป็นชื่อที่พิมพ์เองไม่ใช่ FK</td>
+    </tr>
+    <tr>
+      <td><code>tag</code></td>
+      <td><code>id</code> (PK), <code>name</code> (UK, varchar 30)</td>
+      <td>เก็บชื่อแท็กตัวพิมพ์เล็กไม่มี <code>#</code> เพียงแถวเดียวต่อ 1 แท็ก เพื่อทำ Unique Index และไม่ซ้ำซ้อน</td>
+    </tr>
+    <tr>
+      <td><code>topic_tag</code></td>
+      <td><code>topic_id</code> (PK, FK→<code>topic.id</code>, CASCADE), <code>tag_id</code> (PK, FK→<code>tag.id</code>, CASCADE, Index)</td>
+      <td>แก้ความสัมพันธ์ Many-to-Many ให้ถูกหลัก 1NF, กันติดแท็กซ้ำในกระทู้เดียวด้วย Composite PK และนับแท็กยอดนิยมได้เร็ว</td>
+    </tr>
+    <tr>
+      <td><code>comment</code></td>
+      <td><code>id</code> (PK), <code>topic_id</code> (FK→<code>topic.id</code>, CASCADE), <code>parent_comment_id</code> (FK→<code>comment.id</code>, NULL, CASCADE), <code>author_name</code> (varchar 30), <code>body</code> (text), <code>created_at</code> (<code>timestamptz</code>)</td>
+      <td>ใช้ Self-Reference ในตารางเดียวแทนการแยกตาราง <code>reply</code> ทำให้รองรับตอบกลับซ้อนชั้นได้ไม่จำกัด และมี Index <code>(topic_id, created_at)</code> เรียงความเห็นเร็ว</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <strong>สรุปกฎเหล็กของระบบ (ใช้ตอบอาจารย์ได้ทันที):</strong>
+  (1) <code>Webboard.Api</code> อ้างอิง <code>Webboard.DataAccess</code> ทางเดียว ·
+  (2) Controller เรียก Service เท่านั้น และคืน <code>record</code> DTO เสมอ ·
+  (3) <code>WebboardDbContext</code> ใช้เฉพาะใน Services ·
+  (4) เวลาใน DB เป็น UTC (<code>timestamptz</code>) เสมอ ·
+  (5) Schema เปลี่ยนผ่าน <code>dotnet ef migrations add</code> เท่านั้น
+</div>
+
+</body>
+</html>
