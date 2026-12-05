@@ -1,5 +1,4 @@
 @echo off
-chcp 65001 >nul
 setlocal
 cd /d "%~dp0"
 
@@ -8,30 +7,29 @@ echo   Project_SASD - Webboard App Launcher
 echo ==================================================
 echo.
 
-:: Ensure dotnet is on PATH if installed in default Program Files location
 where dotnet >nul 2>&1
-if errorlevel 1 (
-    if exist "C:\Program Files\dotnet\dotnet.exe" (
-        set "PATH=C:\Program Files\dotnet;%PATH%"
-    ) else (
-        echo [ERROR] ไม่พบ .NET SDK 10 กรุณาติดตั้งก่อนรันโปรเจกต์
-        pause
-        exit /b 1
-    )
-)
+if not errorlevel 1 goto dotnet_ok
+if not exist "C:\Program Files\dotnet\dotnet.exe" goto no_dotnet
+set "PATH=C:\Program Files\dotnet;%PATH%"
+goto dotnet_ok
 
-:: 1. Check Docker Desktop and start PostgreSQL container
-echo [1/3] กำลังตรวจสอบ Docker และเปิดฐานข้อมูล PostgreSQL...
+:no_dotnet
+echo [ERROR] .NET SDK 10 not found. Please install .NET 10 SDK first.
+pause
+exit /b 1
+
+:dotnet_ok
+echo [1/3] Checking Docker and starting PostgreSQL...
 docker info >nul 2>&1
 if not errorlevel 1 goto docker_ready
 
 if not exist "C:\Program Files\Docker\Docker\Docker Desktop.exe" (
-    echo [ERROR] กรุณาเปิด Docker Desktop ก่อนรันโปรเจกต์
+    echo [ERROR] Docker Desktop is not running. Please open Docker Desktop first.
     pause
     exit /b 1
 )
 
-echo       Docker Desktop ยังไม่เปิด กำลังเปิดให้รอสักครู่...
+echo       Docker Desktop is not running. Starting it now...
 start "" "C:\Program Files\Docker\Docker\Docker Desktop.exe"
 set /a tries=0
 
@@ -41,45 +39,55 @@ docker info >nul 2>&1
 if not errorlevel 1 goto docker_ready
 set /a tries+=1
 if %tries% lss 20 goto wait_docker
-echo [ERROR] Docker Desktop ยังไม่พร้อมใช้งาน กรุณาเปิด Docker Desktop แล้วลองใหม่อีกครั้ง
+echo [ERROR] Timed out waiting for Docker Desktop. Please open Docker Desktop and try again.
 pause
 exit /b 1
 
 :docker_ready
 docker compose up -d db
 if errorlevel 1 (
-    echo [ERROR] ไม่สามารถสตาร์ทฐานข้อมูล PostgreSQL ได้
+    echo [ERROR] Failed to start PostgreSQL container.
     pause
     exit /b 1
 )
 
-:: 2. Install frontend dependencies if node_modules is missing
-if not exist "src\webboard-web\node_modules" (
-    echo [2/3] กำลังติดตั้ง dependencies ของ Frontend (ครั้งแรก)...
-    call npm ci --prefix src\webboard-web
-    if errorlevel 1 (
-        echo [ERROR] ติดตั้ง npm packages ไม่สำเร็จ
-        pause
-        exit /b 1
-    )
+if exist "src\webboard-web\node_modules" goto launch_apps
+echo [2/3] Installing Frontend dependencies (first run)...
+call npm ci --prefix src\webboard-web
+if errorlevel 1 (
+    echo [ERROR] npm ci failed.
+    pause
+    exit /b 1
 )
 
-:: 3. Launch Backend API and Frontend in separate windows
-echo [2/3] กำลังสตาร์ท Backend API (http://localhost:5001)...
-start "Webboard Backend API (5001)" cmd /k "set PATH=%PATH% && dotnet run --project src\Webboard.Api"
+:launch_apps
+echo [2/3] Starting Backend API (http://localhost:5001)...
+start "Webboard Backend API (5001)" cmd /k dotnet run --project src\Webboard.Api
 
-echo [3/3] กำลังสตาร์ท Frontend Web (http://localhost:5173)...
-start "Webboard Frontend (5173)" cmd /k "npm run dev --prefix src\webboard-web"
+echo [3/3] Starting Frontend Web (http://localhost:5173)...
+start "Webboard Frontend (5173)" cmd /k npm run dev --prefix src\webboard-web
 
 echo.
-echo ==================================================
-echo   รันโปรเจกต์เรียบร้อยแล้ว!
-echo   - หน้าเว็บ (Frontend) : http://localhost:5173
-echo   - Swagger UI (API)   : http://localhost:5001/swagger
+echo       Waiting for Backend API (port 5001) to be ready...
+set /a api_tries=0
+
+:wait_api
+timeout /t 2 /nobreak >nul
+curl -sf http://localhost:5001/api/rooms >nul 2>&1
+if not errorlevel 1 goto api_ready
+set /a api_tries+=1
+if %api_tries% lss 30 goto wait_api
+echo [WARN] Backend API is taking longer than expected. Check the Backend window.
+
+:api_ready
 echo.
-echo   วิธีหยุดรัน: ปิดหน้าต่าง Backend และ Frontend (หรือกด Ctrl+C)
-echo   และรัน "docker compose stop db" หากต้องการหยุดฐานข้อมูล
 echo ==================================================
-timeout /t 4 /nobreak >nul
+echo   Webboard App is ready!
+echo   - Frontend   : http://localhost:5173
+echo   - Swagger UI : http://localhost:5001/swagger
+echo.
+echo   To stop: close the Backend & Frontend windows (or Ctrl+C)
+echo   and run "docker compose stop db" to stop PostgreSQL.
+echo ==================================================
 start "" "http://localhost:5173"
 endlocal
